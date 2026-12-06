@@ -5,6 +5,8 @@
 <p align="center">A clean, fast home screen for LG webOS TVs. No ads, no trending rows, just your apps.<br>
 <a href="README.es.md">Leer en español</a></p>
 
+<p align="center"><a href="https://paypal.me/FranciscoGuida1"><img alt="Donate with PayPal" src="https://img.shields.io/badge/PayPal-Donate-4fe3c1?style=flat-square&logo=paypal&logoColor=white"></a></p>
+
 ![Clarity home screen](docs/main-en.jpg)
 
 LG's home screen is busy and slow on entry-level TVs. Clarity is a lightweight launcher you open
@@ -91,6 +93,14 @@ To try the interface on your computer, serve `app/` and open `index.html?demo=1`
 - Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
 - LG, webOS, Netflix, YouTube and the other names are trademarks of their owners. This project
   is not affiliated with them.
+
+## Support the project
+
+Clarity is free and always will be. If it made your TV nicer to use, you can buy me a coffee:
+
+[![Donate with PayPal](https://img.shields.io/badge/PayPal-Donate-4fe3c1?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/FranciscoGuida1)
+
+Starring ⭐ the repo and reporting how it works on your TV model also help a lot.
 
 ## License
 

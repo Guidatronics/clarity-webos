@@ -5,6 +5,8 @@
 <p align="center">Una pantalla de inicio limpia y rápida para TVs LG webOS. Sin anuncios ni tendencias, solo tus apps.<br>
 <a href="README.md">Read in English</a></p>
 
+<p align="center"><a href="https://paypal.me/FranciscoGuida1"><img alt="Donar con PayPal" src="https://img.shields.io/badge/PayPal-Donar-4fe3c1?style=flat-square&logo=paypal&logoColor=white"></a></p>
+
 ![Pantalla de inicio de Clarity](docs/main-es.jpg)
 
 La pantalla de inicio de LG está llena de cosas y es lenta en las TVs de gama de entrada. Clarity
@@ -95,6 +97,14 @@ Para probar la interfaz en tu computadora, sirve `app/` y abre `index.html?demo=
 - Datos del clima de [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
 - LG, webOS, Netflix, YouTube y los demás nombres son marcas de sus dueños. Este proyecto no está
   afiliado a ellos.
+
+## Apoya el proyecto
+
+Clarity es gratis y lo seguirá siendo. Si hizo más agradable tu TV, puedes invitarme un café:
+
+[![Donar con PayPal](https://img.shields.io/badge/PayPal-Donar-4fe3c1?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/FranciscoGuida1)
+
+Darle una estrella ⭐ al repositorio y contar cómo te funcionó con tu modelo de TV también ayuda mucho.
 
 ## Licencia
 
