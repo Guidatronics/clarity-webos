@@ -19,10 +19,13 @@ hora y el clima.
 - **Los HDMI con el nombre del aparato.** Cada entrada muestra lo que tiene conectado (Fire TV,
   PlayStation, Xbox, Switch, Apple TV…) con su color, leído por HDMI-CEC. Si conectas algo nuevo,
   aparece solo.
-- **Hora y clima.** El clima de la ciudad que elijas, con un fondo que sigue al sol: día,
-  atardecer y noche.
+- **Vidrio, claro de día y oscuro de noche.** Tus apps van en una barra de vidrio, cada cuadro
+  con los colores de su servicio, y la pantalla sigue la salida y la puesta del sol de tu ciudad.
+  El aspecto clásico se elige en Preferencias.
+- **Hora y clima.** Las próximas horas de un vistazo y un aviso si va a llover en las próximas
+  dos horas, en la ciudad que elijas.
 - **Español e inglés**, reloj de 12 o 24 horas, °C o °F.
-- **Ligera.** Unos 25 KB, sin librerías ni efectos pesados. Hecha para procesadores modestos.
+- **Ligera.** Unos 70 KB, sin librerías ni efectos pesados. Hecha para procesadores modestos.
 - **Privada.** Sin rastreo ni cuentas. Las preferencias se quedan en la TV. El único servicio
   externo es [Open-Meteo](https://open-meteo.com) para el clima.
 
@@ -100,6 +103,8 @@ como último argumento.
 
 ## Créditos
 
+- La barra de vidrio y el tema claro de día se inspiran en
+  [Free My TV](https://github.com/simbasjungles/free-my-tv) (MIT).
 - La idea de usar el canal de control remoto de la TV para listar apps en webOS nuevos viene de
   [Free My TV](https://github.com/danielthejoker18/FreeMyTvWebOS) (MIT). El código de Clarity está
   escrito desde cero.

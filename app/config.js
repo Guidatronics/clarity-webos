@@ -8,7 +8,7 @@ window.CLARITY_CONFIG = {
   clima: null,
 
   // Optional starting preferences / Preferencias iniciales opcionales:
-  //   prefs: { hora: "24", unidad: "f", idioma: "en" },
+  //   prefs: { hora: "24", unidad: "f", idioma: "en", estilo: "clasico" },
 
   // Personal overrides that stay out of git: create app/config.local.js, e.g.
   // Ajustes personales fuera de git: crea app/config.local.js, por ejemplo
@@ -37,6 +37,21 @@ window.CLARITY_CONFIG = {
     { id: "com.webos.app.browser",      nombre: { es: "Navegador", en: "Browser" }, icono: "web" },
     { id: "com.palm.app.settings",      nombre: { es: "Ajustes", en: "Settings" }, icono: "ajustes" }
   ],
+
+  // "Glass" style: how each app's tile looks (background, text color, wordmark).
+  // Estilo "Vidrio": cómo se ve el cuadro de cada app (fondo, color del texto, nombre).
+  //   glifo: "play" draws a small play button before the name.
+  marcas: {
+    "netflix":                    { fondo: "#000000", color: "#e50914", texto: "NETFLIX", peso: 800, espacio: ".06em" },
+    "youtube.leanback.v4":        { fondo: "#ffffff", color: "#0f0f0f", texto: "YouTube", peso: 700, glifo: "play", glifoColor: "#ff0000" },
+    "amazon":                     { fondo: "#1399ff", color: "#ffffff", texto: "prime video", peso: 700 },
+    "com.disney.disneyplus-prod": { fondo: "#0b1d5a", color: "#ffffff", texto: "Disney+", peso: 600 },
+    "com.hbo.hbomax":             { fondo: "#002be7", color: "#ffffff", texto: "max", peso: 800 },
+    "com.apple.appletv":          { fondo: "#000000", color: "#ffffff", texto: "Apple TV", peso: 600 },
+    "spotify-beehive":            { fondo: "#121212", color: "#1ed760", texto: "Spotify", peso: 700 },
+    "com.crunchyroll.webapp":     { fondo: "#f47521", color: "#ffffff", texto: "crunchyroll", peso: 700 },
+    "cdp-30":                     { fondo: "#1f1f1f", color: "#e5a00d", texto: "plex", peso: 800 }
+  },
 
   // Devices on HDMI: the TV reports the name each device announces over HDMI-CEC
   // (max. 13 letters). If it matches a pattern it gets a nice name, color and icon.

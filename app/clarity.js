@@ -33,6 +33,7 @@
     nieve: '<path d="M7 15h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.4 1.6A3.3 3.3 0 0 0 7 15z"/><path d="M9 19h.01M13 19h.01M11 22h.01M15 22h.01"/>',
     niebla: '<path d="M4 9h16M3 13h18M5 17h14"/>'
   };
+  var GLIFOS = { play: '<svg class="glifo" viewBox="0 0 28 20"><rect width="28" height="20" rx="5.5" fill="currentColor"/><path d="M11 5.5v9l8-4.5z" fill="#fff" stroke="none"/></svg>' };
   function svg(n) { return '<svg viewBox="0 0 24 24">' + (ICONOS[n] || ICONOS.app) + "</svg>"; }
 
   // ---------- Puente con webOS (sin librerías) ----------
@@ -94,6 +95,11 @@
   PREF.hora = PREF.hora || BASE.hora || "12";          // "12" | "24"
   PREF.unidad = PREF.unidad || BASE.unidad || "c";     // "c" | "f"
   PREF.idioma = PREF.idioma || BASE.idioma || "auto";  // "auto" | "es" | "en"
+  PREF.estilo = PREF.estilo || BASE.estilo || "vidrio";  // "vidrio" | "clasico"
+  var estiloURL = location.search.match(/[?&]estilo=(clasico|vidrio)/);
+  if (estiloURL) PREF.estilo = estiloURL[1];
+  var faseURL = DEMO && location.search.match(/[?&]fase=(dia|tarde|noche)/);   // capturas: fondo fijo
+  function vidrio() { return PREF.estilo === "vidrio"; }
   var langURL = location.search.match(/[?&]lang=(es|en)/);   // para capturas: ?demo=1&lang=en
   if (langURL) PREF.idioma = langURL[1];
   function guardarPref() { escribir(K_PREF, PREF); }
@@ -125,6 +131,9 @@
       prefSub: "Se guardan en esta TV.", ciudad: "Ciudad del clima", ciudadPh: "Escribe tu ciudad y pulsa OK",
       buscarCiudad: "Buscar", buscandoCiudad: "Buscando…", sinResultados: "No encontré esa ciudad. Prueba con otro nombre.",
       sinRed: "Sin conexión a internet", climaDe: "Clima de {0}", sinCiudad: "Sin ciudad",
+      estilo: "Estilo", vidrio: "Vidrio", clasico: "Clásico",
+      proximas: "Próximas horas", ahora: "Ahora", lloviendo: "Lloviendo ahora",
+      lluviaEn: "Lluvia en unos {0} min", lluviaPara: "Lloviendo · para en unos {0} min", sinLluvia: "Sin lluvia en las próximas 2 horas",
       hora: "Formato de hora", h12: "12 horas", h24: "24 horas", temp: "Temperatura", idioma: "Idioma", auto: "Automático"
     },
     en: {
@@ -152,6 +161,9 @@
       prefSub: "Saved on this TV.", ciudad: "Weather city", ciudadPh: "Type your city and press OK",
       buscarCiudad: "Search", buscandoCiudad: "Searching…", sinResultados: "Couldn't find that city. Try another name.",
       sinRed: "No internet connection", climaDe: "Weather for {0}", sinCiudad: "No city",
+      estilo: "Style", vidrio: "Glass", clasico: "Classic",
+      proximas: "Next hours", ahora: "Now", lloviendo: "Raining now",
+      lluviaEn: "Rain in about {0} min", lluviaPara: "Raining · stops in about {0} min", sinLluvia: "No rain in the next 2 hours",
       hora: "Time format", h12: "12-hour", h24: "24-hour", temp: "Temperature", idioma: "Language", auto: "Automatic"
     }
   };
@@ -442,6 +454,23 @@
   function crearTile(it) {
     var d = document.createElement("div");
     d.className = "tile f";
+    var mc = vidrio() && CFG.marcas && CFG.marcas[it.id];
+    d._color = mc ? mc.fondo : it.color;           // tiñe el fondo cuando el cuadro tiene el foco
+    if (mc) {
+      d.className += " marca-app";
+      d.style.background = mc.fondo; d.style.color = mc.color;
+      var mt = document.createElement("span");
+      mt.className = "marca-texto"; mt.textContent = mc.texto;
+      if (mc.peso) mt.style.fontWeight = mc.peso;
+      if (mc.espacio) mt.style.letterSpacing = mc.espacio;
+      if (mc.glifo && GLIFOS[mc.glifo]) {
+        var g = document.createElement("span"); g.innerHTML = GLIFOS[mc.glifo];
+        if (mc.glifoColor) g.firstChild.style.color = mc.glifoColor;
+        mt.insertBefore(g.firstChild, mt.firstChild);
+      }
+      d.appendChild(mt);
+      return d;
+    }
     function iconoLinea() {
       var s = document.createElement("span"); s.innerHTML = svg(it.icono || "app");
       d.insertBefore(s.firstChild, d.firstChild);
@@ -484,6 +513,7 @@
       dt.textContent = it.detalle.charAt(0) === "@" ? t(it.detalle.slice(1)) : it.detalle;
       d.appendChild(dt);
     }
+    if (d.style.background) d.className += " con-color";
     return d;
   }
 
@@ -510,6 +540,7 @@
     });
     var ed = document.createElement("div");
     ed.className = "tile chico f"; ed.id = "t-editar";
+    ed._color = null;
     ed.innerHTML = svg("editar") + "<span>" + t("editar") + "</span>";
     ed._ok = function () { entrarEditor(); };
     cont.appendChild(ed);
@@ -602,7 +633,13 @@
     if (!e) return;
     if (actual && actual !== e) actual.classList.remove("foco");
     actual = e; e.classList.add("foco");
+    if (vidrio()) brillo(e._color);
     var g = e.parentNode;   // mantener visible dentro de la lista del editor
+    if (g && g.id === "accesos" && vidrio()) {      // la barra de vidrio es una sola fila
+      var izq = e.offsetLeft - g.scrollLeft, margen = 40;
+      if (izq + e.offsetWidth > g.clientWidth - margen) g.scrollLeft += izq + e.offsetWidth - g.clientWidth + margen;
+      if (izq < margen) g.scrollLeft = Math.max(0, g.scrollLeft + izq - margen);
+    }
     if (g && g.id === "todas") {
       if (e.offsetTop + e.offsetHeight > g.scrollTop + g.clientHeight) g.scrollTop = e.offsetTop + e.offsetHeight - g.clientHeight + 20;
       if (e.offsetTop < g.scrollTop) g.scrollTop = e.offsetTop - 20;
@@ -679,6 +716,7 @@
     var tt = d.getTime(), fase;
     if (solDatos) fase = tt < solDatos.salida || tt > solDatos.puesta + 3600e3 ? "noche" : tt > solDatos.puesta - 3600e3 ? "tarde" : "dia";
     else fase = h < 7 || h >= 20 ? "noche" : h >= 18 ? "tarde" : "dia";
+    if (faseURL) fase = faseURL[1];
     if (document.body.className.indexOf(fase) < 0) document.body.className = document.body.className.replace(/\b(dia|tarde|noche)\b/, fase);
   }
 
@@ -711,7 +749,9 @@
     if (!c) { $("clima").hidden = true; return; }
     if (!window.fetch) return;
     var url = "https://api.open-meteo.com/v1/forecast?latitude=" + c.lat + "&longitude=" + c.lon +
-      "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=1" +
+      "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=2" +
+      "&hourly=temperature_2m,weather_code,precipitation_probability,is_day&forecast_hours=7" +
+      "&minutely_15=precipitation&forecast_minutely_15=9" +
       (PREF.unidad === "f" ? "&temperature_unit=fahrenheit" : "");
     fetch(url).then(function (r) { return r.json(); }).then(function (d) {
       if (yo !== climaN) return;   // llegó una respuesta vieja (se cambió la ciudad)
@@ -723,8 +763,71 @@
       // horas locales del lugar → hora de la TV (misma zona horaria)
       solDatos = { salida: new Date(dd.sunrise[0]).getTime(), puesta: new Date(dd.sunset[0]).getTime() };
       $("clima").hidden = false;
+      pintarHoras(d);
       reloj();
     }).catch(function () { /* sin internet: se oculta el clima */ });
+  }
+
+  // Próximas horas y aviso de lluvia (estilo Vidrio)
+  function horaCorta(iso, primera) {
+    if (primera) return t("ahora");
+    var h = +iso.slice(11, 13);
+    if (PREF.hora === "24") return (h < 10 ? "0" : "") + h + ":00";
+    var en = idioma() === "en";
+    return (h % 12 || 12) + (h < 12 ? (en ? " AM" : " a. m.") : (en ? " PM" : " p. m."));
+  }
+  function pintarHoras(d) {
+    var cont = $("horas-lista"), hh = d.hourly, m = d.minutely_15;
+    if (!cont || !hh) return;
+    cont.innerHTML = "";
+    for (var i = 0; i < hh.time.length && i < 7; i++) {
+      var c = document.createElement("div"); c.className = "hora-c";
+      var p = hh.precipitation_probability ? hh.precipitation_probability[i] : null;
+      c.innerHTML = '<span class="h-t"></span>' + svg(iconoClima(hh.weather_code[i], hh.is_day[i])) +
+        '<span class="h-g"></span><span class="h-p"></span>';
+      c.children[0].textContent = horaCorta(hh.time[i], i === 0);
+      c.children[2].textContent = Math.round(hh.temperature_2m[i]) + "°";
+      c.children[3].textContent = p >= 20 ? p + "%" : "";
+      cont.appendChild(c);
+    }
+    // lluvia en las próximas 2 horas, en tramos de 15 min
+    var txt = t("sinLluvia"), llueve = false;
+    if (m && m.precipitation) {
+      var pr = m.precipitation, ahora = pr[0] >= 0.1, j;
+      if (ahora) {
+        for (j = 1; j < pr.length && pr[j] >= 0.1; j++) {}
+        txt = j >= pr.length ? t("lloviendo") : t("lluviaPara", j * 15);
+        llueve = true;
+      } else {
+        for (j = 1; j < pr.length && pr[j] < 0.1; j++) {}
+        if (j < pr.length) { txt = t("lluviaEn", j * 15); llueve = true; }
+      }
+    }
+    $("lluvia").innerHTML = svg(llueve ? "lluvia" : "sol") + "<span></span>";
+    $("lluvia").lastChild.textContent = txt;
+    $("lluvia").className = llueve ? "llueve" : "";
+    $("horas-titulo").textContent = t("proximas");
+    $("horas").hidden = !vidrio();
+  }
+
+  // Fondo teñido con el color del cuadro enfocado: dos capas que se cruzan (solo opacidad)
+  var capaBrillo = 0, colorBrillo = null;
+  function brillo(color) {
+    color = color || null;
+    if (color === colorBrillo) return;
+    colorBrillo = color;
+    var a = $("brillo" + capaBrillo), b = $("brillo" + (1 - capaBrillo));
+    if (!a || !b) return;
+    if (color) b.style.background = "radial-gradient(ellipse 70% 60% at 50% 105%, " + color + " 0%, rgba(0,0,0,0) 100%)";
+    b.className = color ? "brillo ver" : "brillo";
+    a.className = "brillo";
+    capaBrillo = 1 - capaBrillo;
+  }
+  function aplicarEstilo() {
+    quitarClase("vidrio");
+    if (vidrio()) document.body.className += " vidrio";
+    else { brillo(null); }
+    $("horas").hidden = !vidrio() || !$("horas-lista").children.length;
   }
 
   // ---------- Preferencias ----------
@@ -747,6 +850,7 @@
   function cambiar(clave, valor) {
     PREF[clave] = valor; guardarPref();
     if (clave === "idioma") { aplicarTextos(); }
+    if (clave === "estilo") { aplicarEstilo(); }
     reloj(); clima();
     pintarPrefs(clave + ":" + valor);
   }
@@ -791,9 +895,13 @@
       opcion("Español", PREF.idioma === "es", function () { cambiar("idioma", "es"); }),
       opcion("English", PREF.idioma === "en", function () { cambiar("idioma", "en"); })
     ]));
+    cont.appendChild(fila(t("estilo"), [
+      opcion(t("vidrio"), PREF.estilo === "vidrio", function () { cambiar("estilo", "vidrio"); }),
+      opcion(t("clasico"), PREF.estilo === "clasico", function () { cambiar("estilo", "clasico"); })
+    ]));
     // claves para volver a enfocar lo mismo tras repintar
     var ops = cont.querySelectorAll(".pref:not(:first-child) .opcion");
-    var nombres = ["hora:12", "hora:24", "unidad:c", "unidad:f", "idioma:auto", "idioma:es", "idioma:en"];
+    var nombres = ["hora:12", "hora:24", "unidad:c", "unidad:f", "idioma:auto", "idioma:es", "idioma:en", "estilo:vidrio", "estilo:clasico"];
     Array.prototype.forEach.call(ops, function (o, i) { o.dataset.clave = nombres[i]; });
     if (enfocarClave) foco = cont.querySelector('[data-clave="' + enfocarClave + '"]');
     enfocar(foco || entrada);
@@ -840,6 +948,7 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { reloj(); clima(); revisarEntradas(); } });
 
   aplicarTextos();
+  aplicarEstilo();
   revisarDiag();
   diag("arranque " + location.href.slice(0, 60) + " enTV=" + enTV);
   reloj(); setInterval(reloj, 15000);

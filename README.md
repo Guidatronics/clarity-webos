@@ -17,10 +17,13 @@ with one button: big tiles for the apps you actually use, the time, and the weat
 - **Your apps, your order.** Pick the apps you want and reorder them with the remote.
 - **HDMI devices by name.** Inputs show the connected device (Fire TV, PlayStation, Xbox, Switch,
   Apple TV…) with its color, read over HDMI-CEC. Plug in something new and it appears on its own.
-- **Clock and weather.** Weather for any city you choose, with a background that follows the
-  sun: day, sunset and night.
+- **Glass look, light by day and dark by night.** Your apps sit on a glass shelf, each tile in its
+  service's colors, and the screen follows your city's sunrise and sunset. The classic look is
+  one switch away in Preferences.
+- **Clock and weather.** The next hours at a glance and a heads-up when rain is coming in the next
+  two hours, for any city you choose.
 - **English and Spanish**, 12 or 24-hour clock, °C or °F.
-- **Light.** About 25 KB, no frameworks, no heavy effects. Made for modest TV processors.
+- **Light.** About 70 KB, no frameworks, no heavy effects. Made for modest TV processors.
 - **Private.** No tracking and no accounts. Settings stay on the TV. The only outside service is
   [Open-Meteo](https://open-meteo.com) for the weather.
 
@@ -96,6 +99,8 @@ argument.
 
 ## Credits
 
+- The glass shelf and the light-by-day look are inspired by
+  [Free My TV](https://github.com/simbasjungles/free-my-tv) (MIT).
 - The idea of using the TV's remote-control channel to list apps on new webOS versions comes from
   [Free My TV](https://github.com/danielthejoker18/FreeMyTvWebOS) (MIT). Clarity's code is
   written from scratch.

@@ -114,3 +114,104 @@ body.ordenando #titulo-accesos { color: #4fe3c1; }
 .campo::placeholder { color: #6f7782; }
 .boton { white-space: nowrap; }
 header > div:first-child { flex: 1; min-width: 0; margin-right: 3rem; }
+
+/* ===================== Estilo "Vidrio" =====================
+   Claro de día, oscuro de noche. El "vidrio" es blanco translúcido con borde y sombra:
+   sin backdrop-filter, que es caro para la TV. Solo se animan opacidad y transform. */
+.brillo { position: fixed; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; transition: opacity .7s ease-out;
+          pointer-events: none; z-index: 0; }
+#app, #aviso { position: relative; z-index: 1; }
+#aviso { position: fixed; }
+body.vidrio .brillo.ver { opacity: .5; }
+body.vidrio.dia .brillo.ver { opacity: .28; }
+
+/* Fondos */
+body.vidrio.dia   { background: #eef2f3; background: radial-gradient(ellipse at 85% -10%, #ffffff 0%, #e9f3f1 45%, #dfe6e8 100%); color: #15191c; }
+body.vidrio.tarde { background: radial-gradient(ellipse at 85% -10%, #5a3424 0%, #22191a 55%, #121012 100%); }
+body.vidrio.noche { background: radial-gradient(ellipse at 85% -10%, #173b37 0%, #0d1a19 55%, #090b0d 100%); }
+
+/* Encabezado */
+body.vidrio #reloj { font-weight: 600; letter-spacing: -.25rem; font-size: 8.5rem; }
+body.vidrio #reloj small { font-weight: 400; }
+body.vidrio.dia #reloj small, body.vidrio.dia #fecha, body.vidrio.dia .sub { color: #5d666e; }
+body.vidrio.dia #clima-texto { color: #3a4248; }
+body.vidrio.dia #clima-rango { color: #6b747b; }
+
+/* Próximas horas */
+#horas { margin-top: 4.4rem; }
+.horas-cab { display: flex; align-items: center; gap: 2.4rem; font-size: 1.5rem; margin-bottom: 1.4rem; }
+#horas-titulo { font-weight: 600; letter-spacing: .12rem; text-transform: uppercase; color: #7d848f; }
+#lluvia { display: flex; align-items: center; gap: .7rem; color: #9aa1ab; }
+#lluvia svg { width: 2rem; height: 2rem; }
+#lluvia.llueve { color: #4fe3c1; font-weight: 600; }
+body.dia #lluvia.llueve { color: #0f8f75; }
+#horas-lista { display: flex; gap: 1.2rem; }
+.hora-c { width: 11rem; padding: 1.4rem 0 1.2rem; border-radius: 1.6rem; display: flex; flex-direction: column;
+          align-items: center; gap: .7rem; background: rgba(255,255,255,.06); border: .1rem solid rgba(255,255,255,.1); }
+.hora-c svg { width: 3rem; height: 3rem; }
+.h-t { font-size: 1.3rem; color: #9aa1ab; }
+.h-g { font-size: 2.2rem; font-weight: 500; }
+.h-p { font-size: 1.2rem; color: #4fe3c1; min-height: 1.4rem; }
+.hora-c:first-child { background: rgba(79,227,193,.14); border-color: rgba(79,227,193,.35); }
+body.dia .hora-c { background: rgba(255,255,255,.6); border-color: rgba(255,255,255,.95);
+                   box-shadow: 0 .4rem 1.4rem rgba(20,40,40,.07); }
+body.dia .hora-c:first-child { background: rgba(79,227,193,.22); border-color: rgba(79,227,193,.6); }
+body.dia .h-t { color: #5d666e; }
+body.dia .h-p { color: #0f8f75; }
+
+/* La barra de vidrio con las apps: una sola fila */
+body.vidrio #titulo-accesos { display: none; }
+body.vidrio #accesos {
+  display: flex; gap: 1.6rem; margin-top: auto; padding: 1.8rem; border-radius: 3rem; overflow: hidden;
+  background: rgba(255,255,255,.06); border: .15rem solid rgba(255,255,255,.14);
+  box-shadow: 0 2rem 5rem rgba(0,0,0,.45), inset 0 .1rem 0 rgba(255,255,255,.12);
+}
+body.vidrio.dia #accesos {
+  background: rgba(255,255,255,.5); border-color: rgba(255,255,255,.95);
+  box-shadow: 0 2rem 5rem rgba(20,45,45,.14), inset 0 .1rem 0 #fff;
+}
+body.vidrio #accesos .tile {
+  flex: 1 0 14.2rem; max-width: 19rem; height: 8.6rem; border-radius: 1.4rem; border: 0; color: #fff;
+  background: #1a1e23; box-shadow: 0 .6rem 1.6rem rgba(0,0,0,.25);
+  transition: transform .15s ease-out, box-shadow .15s;
+}
+body.vidrio.dia #accesos .tile:not(.marca-app):not(.con-color) { background: #fff; color: #15191c; }
+body.vidrio #accesos .tile.foco {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 .35rem #4fe3c1, 0 1.4rem 3rem rgba(0,0,0,.4);
+}
+body.vidrio.dia #accesos .tile.foco { box-shadow: 0 0 0 .35rem #2cc9a6, 0 1.4rem 3rem rgba(20,45,45,.25); }
+.marca-texto { display: flex; align-items: center; gap: .6rem; font-size: 2.1rem; line-height: 1; white-space: nowrap; }
+.glifo { width: 2.8rem; height: 2rem; }
+body.vidrio #accesos .tile .detalle { font-size: 1.2rem; opacity: .7; margin-top: -.6rem; color: inherit; }
+body.vidrio #accesos .tile svg { width: 3rem; height: 3rem; }
+body.vidrio #accesos .tile { gap: .6rem; font-size: 1.5rem; }
+body.vidrio #accesos .tile img { width: 5.6rem; height: 5.6rem; }
+
+/* Editar: botón redondo al final de la barra */
+body.vidrio #accesos #t-editar { flex: none; width: 7rem; height: 7rem; align-self: center; border-radius: 50%;
+  background: rgba(255,255,255,.1); box-shadow: none; color: inherit; }
+body.vidrio.dia #accesos #t-editar { background: rgba(255,255,255,.85); color: #15191c; }
+body.vidrio #accesos #t-editar span { display: none; }
+body.vidrio #accesos #t-editar svg { width: 3rem; height: 3rem; }
+body.vidrio .pie { margin-top: 2rem; }
+body.vidrio.dia .pie { color: #7d868d; }
+body.vidrio.dia .pie b { color: #3a4248; }
+
+/* Editor y Preferencias en modo claro */
+body.vidrio.dia .tile:not(.con-color):not(.marca-app) { background: rgba(255,255,255,.75); color: #15191c; box-shadow: 0 .4rem 1.2rem rgba(20,45,45,.08); }
+body.vidrio.dia .tile.chico { background: transparent; border-color: #b9c3c7; color: #5d666e; box-shadow: none; }
+body.vidrio.dia .tile .detalle { color: #6b747b; }
+body.vidrio.dia h2 { color: #6b747b; }
+body.vidrio.dia .boton, body.vidrio.dia .opcion { background: rgba(255,255,255,.8); color: #15191c; }
+body.vidrio.dia .boton.primario, body.vidrio.dia .opcion.sel { background: #4fe3c1; color: #0f2626; }
+body.vidrio.dia .opcion.resultado { background: rgba(255,255,255,.8); }
+body.vidrio.dia .campo { background: #fff; color: #15191c; border-color: #cdd6d9; }
+body.vidrio.dia .pref-actual { color: #6b747b; }
+body.vidrio.dia .foco { color: #15191c; }
+body.vidrio.dia .foco:not(.tile) { border-color: #2cc9a6 !important; }
+body.vidrio.dia #aviso { background: #fff; color: #15191c; box-shadow: 0 1rem 3rem rgba(20,45,45,.18); }
+body.vidrio.dia .tile.elegido .marca, body.vidrio.dia .opcion.sel { background: #4fe3c1; }
+body.vidrio.dia .tile.con-color, body.vidrio.dia .tile.marca-app { color: #fff; }
+body.vidrio.dia #todas .tile .detalle { color: #6b747b; }
+body.vidrio.dia #todas .tile.con-color .detalle { color: rgba(255,255,255,.75); }
