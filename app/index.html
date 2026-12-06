@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarity</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body class="noche">
+<div id="app">
+
+  <section id="principal">
+    <header>
+      <div>
+        <div id="reloj"></div>
+        <div id="fecha"></div>
+      </div>
+      <div class="boton f" id="clima-elegir" hidden></div>
+      <div id="clima" hidden>
+        <div class="clima-fila"><span id="clima-icono"></span><span id="clima-temp"></span></div>
+        <div id="clima-texto"></div>
+        <div id="clima-rango"></div>
+      </div>
+    </header>
+    <h2 id="titulo-accesos"></h2>
+    <div class="grid" id="accesos"></div>
+    <div class="pie" id="pie-normal"></div>
+    <div class="pie" id="pie-orden"></div>
+  </section>
+
+  <section id="editor">
+    <header>
+      <div>
+        <div class="titulo" id="ed-titulo"></div>
+        <div class="sub" id="ed-sub"></div>
+      </div>
+      <div class="botones">
+        <div class="boton f" id="b-ordenar"></div>
+        <div class="boton f" id="b-buscar"></div>
+        <div class="boton f" id="b-prefs"></div>
+        <div class="boton f primario" id="b-listo"></div>
+      </div>
+    </header>
+    <h2 id="titulo-todas"></h2>
+    <div class="grid" id="todas"></div>
+  </section>
+
+  <section id="prefs-pantalla">
+    <header>
+      <div>
+        <div class="titulo" id="pr-titulo"></div>
+        <div class="sub" id="pr-sub"></div>
+      </div>
+      <div class="botones"><div class="boton f primario" id="b-prefs-listo"></div></div>
+    </header>
+    <div id="prefs-lista"></div>
+  </section>
+
+</div>
+<div id="aviso"></div>
+
+<script src="config.js"></script>
+<script src="clarity.js"></script>
+</body>
+</html>

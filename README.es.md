@@ -1,0 +1,101 @@
+<p align="center"><img src="marca/clarity-1024.png" width="120" alt="Logo de Clarity"></p>
+
+<h1 align="center">Clarity para webOS</h1>
+
+<p align="center">Una pantalla de inicio limpia y rápida para TVs LG webOS. Sin anuncios ni tendencias, solo tus apps.<br>
+<a href="README.md">Read in English</a></p>
+
+![Pantalla de inicio de Clarity](docs/main-es.jpg)
+
+La pantalla de inicio de LG está llena de cosas y es lenta en las TVs de gama de entrada. Clarity
+es un lanzador ligero que abres con un botón: cuadros grandes con las apps que de verdad usas, la
+hora y el clima.
+
+## Qué hace
+
+- **Tus apps, en tu orden.** Elige las apps que quieres y ordénalas con el control.
+- **Los HDMI con el nombre del aparato.** Cada entrada muestra lo que tiene conectado (Fire TV,
+  PlayStation, Xbox, Switch, Apple TV…) con su color, leído por HDMI-CEC. Si conectas algo nuevo,
+  aparece solo.
+- **Hora y clima.** El clima de la ciudad que elijas, con un fondo que sigue al sol: día,
+  atardecer y noche.
+- **Español e inglés**, reloj de 12 o 24 horas, °C o °F.
+- **Ligera.** Unos 25 KB, sin librerías ni efectos pesados. Hecha para procesadores modestos.
+- **Privada.** Sin rastreo ni cuentas. Las preferencias se quedan en la TV. El único servicio
+  externo es [Open-Meteo](https://open-meteo.com) para el clima.
+
+| Elegir accesos | Preferencias |
+| --- | --- |
+| ![Pantalla de edición](docs/edit-es.jpg) | ![Pantalla de preferencias](docs/prefs-es.jpg) |
+
+## Instalación
+
+Clarity se instala con el **modo desarrollador** gratuito de LG. No hace falta rootear la TV.
+
+1. **Activa el modo desarrollador en la TV.**
+   1. Crea una cuenta gratis en [webostv.developer.lge.com](https://webostv.developer.lge.com/).
+      Si no acepta tu país, elige Estados Unidos.
+   2. En la TV, instala la app **Developer Mode** desde la tienda de LG e inicia sesión.
+   3. Activa **Dev Mode Status** (la TV se reinicia) y luego **Key Server**.
+2. **Instala [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop)** en tu
+   computadora (Windows, macOS o Linux) y agrega tu TV con la clave que muestra la app Developer
+   Mode.
+3. **Descarga `com.guidatronics.clarity_x.y.z_all.ipk`** de [Releases](../../releases) e
+   instálalo con Dev Manager.
+4. **Abre Clarity** en la TV. Acepta el aviso que sale una sola vez: permite que Clarity vea tus
+   apps y tus aparatos HDMI.
+5. Entra a **Editar → Preferencias** para elegir la ciudad del clima, el idioma y las unidades.
+
+### Consejos
+
+- **Ábrela con un botón:** dentro de Clarity, mantén pulsada una tecla numérica (por ejemplo el
+  **1**) para asignársela.
+- **Ponla primero:** en la barra de apps de LG, mantén OK sobre Clarity y muévela al inicio.
+- **Encendido rápido:** activa *Inicio rápido+* en los ajustes de la TV.
+- **Que no caduque el modo desarrollador:** la sesión dura unas 1000 horas. Dev Manager puede
+  renovarla, y también `scripts/renovar.py`. Si caduca, LG borra la app y hay que instalarla otra
+  vez.
+
+## Herramientas de terminal (opcionales, macOS y Linux)
+
+Scripts de Python 3 sin dependencias.
+
+| Script | Qué hace |
+| --- | --- |
+| `scripts/empaquetar.py` | Crea `dist/*.ipk` a partir de `app/` |
+| `scripts/instalar.py [IP]` | Instala en la TV por SSH (pide la clave una sola vez) |
+| `scripts/renovar.py --instalar` | Renueva el modo desarrollador cada día (launchd de macOS). En Linux, corre `scripts/renovar.py` con cron |
+| `scripts/arranque.py --instalar` | Abre Clarity cada vez que se prende la TV (macOS, la computadora debe estar encendida) |
+| `scripts/tv.py` | Control desde la terminal: capturas, botones, abrir apps |
+| `scripts/visor.py` | La pantalla de la TV y un control remoto en el navegador, en `http://localhost:8766` |
+
+Para probar la interfaz en tu computadora, sirve `app/` y abre `index.html?demo=1`
+(también sirven `&lang=es` y `&screen=edit` o `&screen=prefs`).
+
+## Personalizar
+
+`app/config.js` tiene los accesos iniciales, el catálogo base y los patrones de aparatos HDMI
+(nombre, color e ícono). Lo que se elige en la TV (Editar, Preferencias) tiene prioridad.
+
+## Límites
+
+- Probada en una LG NanoCell (2023) con **webOS 25**. Otros modelos deberían funcionar, pero no
+  están probados.
+- Necesita el modo desarrollador, y hay que renovarlo.
+- Las apps con protección de contenido (Netflix, HDMI…) salen en negro en las capturas de
+  `tv.py`/`visor.py`. Es la TV, no Clarity.
+- LG no deja que una app sea la de arranque. `scripts/arranque.py` lo resuelve desde una
+  computadora.
+
+## Créditos
+
+- La idea de usar el canal de control remoto de la TV para listar apps en webOS nuevos viene de
+  [Free My TV](https://github.com/danielthejoker18/FreeMyTvWebOS) (MIT). El código de Clarity está
+  escrito desde cero.
+- Datos del clima de [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
+- LG, webOS, Netflix, YouTube y los demás nombres son marcas de sus dueños. Este proyecto no está
+  afiliado a ellos.
+
+## Licencia
+
+[MIT](LICENSE) · Hecho por [Guidatronics](https://github.com/Guidatronics)

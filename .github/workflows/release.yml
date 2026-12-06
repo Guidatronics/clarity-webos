@@ -1,0 +1,24 @@
+name: Release package
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  ipk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the tag matches appinfo.json
+        run: |
+          v=$(python3 -c "import json; print(json.load(open('app/appinfo.json'))['version'])")
+          test "v$v" = "${{ github.event.release.tag_name }}" || { echo "Tag ${{ github.event.release.tag_name }} != v$v"; exit 1; }
+      - name: Build .ipk
+        run: python3 scripts/empaquetar.py
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/*.ipk --clobber

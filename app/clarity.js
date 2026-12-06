@@ -1,0 +1,851 @@
+/* Clarity: a clean, fast launcher for LG webOS TVs. / Lanzador limpio y rápido para TVs LG webOS.
+   Ideas tomadas de Free My TV (MIT, github.com/danielthejoker18/FreeMyTvWebOS):
+   permiso por SSAP para listar apps en webOS nuevos, reordenar con el control,
+   fondo según la hora y avisos al abrir apps. Código escrito desde cero. */
+(function () {
+  "use strict";
+
+  var CFG = window.CLARITY_CONFIG;
+  var $ = function (id) { return document.getElementById(id); };
+  var enTV = typeof window.PalmServiceBridge !== "undefined";
+  var DEMO = /[?&]demo=1/.test(location.search);
+  var COLS = 5;
+
+  // ---------- Íconos de línea ----------
+  var ICONOS = {
+    tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>',
+    hdmi: '<path d="M3 8h18v5l-3 3H6l-3-3z"/><path d="M8 11h8"/>',
+    casa: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+    ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+    web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
+    consola: '<path d="M7 8h10a4 4 0 0 1 4 4v2.5a2.5 2.5 0 0 1-4.6 1.4L15 14H9l-1.4 1.9A2.5 2.5 0 0 1 3 14.5V12a4 4 0 0 1 4-4z"/><path d="M8 10.5v3M6.5 12h3"/><path d="M15.5 11.5h.01M17.5 12.5h.01"/>',
+    caja: '<rect x="3" y="8" width="18" height="8" rx="2"/><path d="M7 19.5h10"/><path d="M16.5 12h.01"/>',
+    editar: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
+    app: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+    ordenar: '<path d="M7 4v16M7 4L4 7M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/>',
+    buscar: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+    listo: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    luna: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+    nube: '<path d="M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.4 1.6A3.3 3.3 0 0 0 7 18z"/>',
+    lluvia: '<path d="M7 15h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.4 1.6A3.3 3.3 0 0 0 7 15z"/><path d="M9 18l-1 3M13 18l-1 3M17 18l-1 3"/>',
+    tormenta: '<path d="M7 15h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.4 1.6A3.3 3.3 0 0 0 7 15z"/><path d="M12 15l-2 4h4l-2 4"/>',
+    nieve: '<path d="M7 15h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.4 1.6A3.3 3.3 0 0 0 7 15z"/><path d="M9 19h.01M13 19h.01M11 22h.01M15 22h.01"/>',
+    niebla: '<path d="M4 9h16M3 13h18M5 17h14"/>'
+  };
+  function svg(n) { return '<svg viewBox="0 0 24 24">' + (ICONOS[n] || ICONOS.app) + "</svg>"; }
+
+  // ---------- Puente con webOS (sin librerías) ----------
+  var vivas = [];
+  function luna(uri, params, cb) {
+    if (!enTV) return false;
+    var b = new window.PalmServiceBridge();
+    vivas.push(b);   // si no se guarda, el recolector de basura cancela la llamada
+    b.onservicecallback = function (msg) {
+      var i = vivas.indexOf(b); if (i >= 0) vivas.splice(i, 1);
+      var r; try { r = JSON.parse(msg); } catch (e) { r = { returnValue: false }; }
+      if (cb) cb(r);
+    };
+    b.call(uri, JSON.stringify(params || {}));
+    return true;
+  }
+
+  // ---------- Diagnóstico (se abre desde la Mac con {"diag":true}) ----------
+  var registro = [];
+  function diag(t) {
+    registro.push(new Date().toTimeString().slice(0, 8) + "  " + t);
+    if (registro.length > 40) registro.shift();
+    var c = $("diag"); if (c) c.textContent = registro.join("\n");
+  }
+  function paramsLanzamiento() {
+    try { return JSON.parse((window.PalmSystem && window.PalmSystem.launchParams) || "{}") || {}; } catch (e) { return {}; }
+  }
+  function revisarDiag() {
+    if (!(paramsLanzamiento().diag || /[?&]diag=1/.test(location.search))) return;
+    if (!$("diag")) {
+      var c = document.createElement("pre"); c.id = "diag";
+      c.style.cssText = "position:fixed;right:1rem;bottom:1rem;width:62rem;max-height:60vh;overflow:hidden;background:rgba(0,0,0,.88);color:#9f9;font:1.05rem/1.35 monospace;padding:1rem;border-radius:.6rem;white-space:pre-wrap;word-break:break-all;z-index:9";
+      document.body.appendChild(c);
+    }
+    $("diag").textContent = registro.join("\n");
+  }
+
+  // ---------- Aviso en pantalla ----------
+  function avisar(t, ms) {
+    var a = $("aviso");
+    a.textContent = t; a.className = "ver";
+    clearTimeout(avisar.t);
+    avisar.t = setTimeout(function () { a.className = ""; }, ms || 3000);
+  }
+
+  // ---------- Guardado en la TV ----------
+  var K_FAV = "clarity.favoritos.v2", K_APPS = "clarity.apps.v2", K_SSAP = "clarity.ssap.v1";
+  function leer(k, def) {
+    try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? def : v; } catch (e) { return def; }
+  }
+  function escribir(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  // ---------- Preferencias (se guardan en la TV) ----------
+  var K_PREF = "clarity.prefs.v1";
+  var PREF = leer(K_PREF, {});
+  if (!PREF.clima && CFG.clima) PREF.clima = CFG.clima;
+  if (!PREF.clima && DEMO) PREF.clima = { lugar: "Ciudad de México", lat: 19.4326, lon: -99.1332 };
+  PREF.hora = PREF.hora || "12";          // "12" | "24"
+  PREF.unidad = PREF.unidad || "c";       // "c" | "f"
+  PREF.idioma = PREF.idioma || "auto";    // "auto" | "es" | "en"
+  var langURL = location.search.match(/[?&]lang=(es|en)/);   // para capturas: ?demo=1&lang=en
+  if (langURL) PREF.idioma = langURL[1];
+  function guardarPref() { escribir(K_PREF, PREF); }
+
+  // ---------- Textos en español e inglés ----------
+  var TXT = {
+    es: {
+      accesos: "Accesos", ok: "OK", atras: "Atrás", flechas: "Flechas", abrir: "abrir", salir: "salir",
+      tomar: "tomar o soltar", moverL: "mover", terminar: "terminar", editar: "Editar",
+      elegir: "Elegir accesos", elegirSub: "Marca con OK las apps que quieres ver. Aparecen en el orden en que las marques.",
+      disponibles: "Disponibles", ordenar: "Ordenar", buscarApps: "Buscar apps", listo: "Listo", prefs: "Preferencias",
+      barra: "Barra de sonido", conectado: "Conectado", sinConectar: "Sin conectar",
+      nuevoAparato: "{0} conectado en {1}: ya está en tus accesos", nApps: "{0} apps encontradas",
+      soloTV: "Esto solo funciona en la TV", buscando: "Buscando apps de la TV…",
+      sinLista: "No se pudo leer la lista de apps de la TV",
+      aceptaAviso: "Acepta el aviso de la TV para que Clarity pueda ver tus apps y aparatos",
+      rechazado: "Permiso rechazado. Puedes volver a intentarlo en Editar → Buscar apps",
+      vista: "Vista previa: en la TV se abriría {0}", abriendo: "Abriendo {0}…",
+      sinResp: "Sin respuesta al abrir {0}. Inténtalo otra vez.", noInstalada: "{0} no está instalada en esta TV",
+      noAbrir: "No se pudo abrir {0}", alMenosUno: "Elige al menos un acceso",
+      primeroElige: "Primero elige algunos accesos", ordenGuardado: "Orden guardado",
+      dias: ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"],
+      meses: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"],
+      buenasNoches: "Buenas noches", buenosDias: "Buenos días", buenasTardes: "Buenas tardes",
+      am: "a. m.", pm: "p. m.", max: "Máx", min: "Mín",
+      cDespejado: "Despejado", cParcial: "Parcialmente nublado", cNublado: "Nublado", cNiebla: "Niebla",
+      cLlovizna: "Llovizna", cLluvia: "Lluvia", cNieve: "Nieve", cChubascos: "Chubascos", cNevadas: "Nevadas", cTormenta: "Tormenta",
+      eligeCiudad: "Elegir ciudad para el clima",
+      prefSub: "Se guardan en esta TV.", ciudad: "Ciudad del clima", ciudadPh: "Escribe tu ciudad y pulsa OK",
+      buscarCiudad: "Buscar", buscandoCiudad: "Buscando…", sinResultados: "No encontré esa ciudad. Prueba con otro nombre.",
+      sinRed: "Sin conexión a internet", climaDe: "Clima de {0}", sinCiudad: "Sin ciudad",
+      hora: "Formato de hora", h12: "12 horas", h24: "24 horas", temp: "Temperatura", idioma: "Idioma", auto: "Automático"
+    },
+    en: {
+      accesos: "Your apps", ok: "OK", atras: "Back", flechas: "Arrows", abrir: "open", salir: "exit",
+      tomar: "pick up or drop", moverL: "move", terminar: "finish", editar: "Edit",
+      elegir: "Choose your apps", elegirSub: "Press OK on the apps you want. They appear in the order you pick them.",
+      disponibles: "Available", ordenar: "Reorder", buscarApps: "Find apps", listo: "Done", prefs: "Preferences",
+      barra: "Soundbar", conectado: "Connected", sinConectar: "Not connected",
+      nuevoAparato: "{0} connected on {1}: added to your apps", nApps: "{0} apps found",
+      soloTV: "This only works on the TV", buscando: "Looking for TV apps…",
+      sinLista: "Couldn't read the TV's app list",
+      aceptaAviso: "Accept the prompt on the TV so Clarity can see your apps and devices",
+      rechazado: "Permission denied. You can try again in Edit → Find apps",
+      vista: "Preview: on the TV this would open {0}", abriendo: "Opening {0}…",
+      sinResp: "{0} didn't respond. Try again.", noInstalada: "{0} isn't installed on this TV",
+      noAbrir: "Couldn't open {0}", alMenosUno: "Pick at least one app",
+      primeroElige: "Pick some apps first", ordenGuardado: "Order saved",
+      dias: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+      meses: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+      buenasNoches: "Good evening", buenosDias: "Good morning", buenasTardes: "Good afternoon",
+      am: "AM", pm: "PM", max: "High", min: "Low",
+      cDespejado: "Clear", cParcial: "Partly cloudy", cNublado: "Cloudy", cNiebla: "Fog",
+      cLlovizna: "Drizzle", cLluvia: "Rain", cNieve: "Snow", cChubascos: "Showers", cNevadas: "Snow showers", cTormenta: "Thunderstorm",
+      eligeCiudad: "Choose a city for the weather",
+      prefSub: "Saved on this TV.", ciudad: "Weather city", ciudadPh: "Type your city and press OK",
+      buscarCiudad: "Search", buscandoCiudad: "Searching…", sinResultados: "Couldn't find that city. Try another name.",
+      sinRed: "No internet connection", climaDe: "Weather for {0}", sinCiudad: "No city",
+      hora: "Time format", h12: "12-hour", h24: "24-hour", temp: "Temperature", idioma: "Language", auto: "Automatic"
+    }
+  };
+  function idioma() {
+    if (PREF.idioma === "es" || PREF.idioma === "en") return PREF.idioma;
+    return /^es/i.test(navigator.language || "") ? "es" : "en";
+  }
+  function t(k) {
+    var v = TXT[idioma()][k]; if (v == null) v = TXT.es[k];
+    for (var i = 1; i < arguments.length; i++) v = v.replace("{" + (i - 1) + "}", arguments[i]);
+    return v;
+  }
+  function nombreDe(it) {
+    var n = it.nombre;
+    if (n && typeof n === "object") return n[idioma()] || n.es || n.en || it.id;
+    return n || it.id;
+  }
+  function pie(pares) {   // textos propios (no vienen de la TV): seguro como HTML
+    return pares.map(function (p) { return "<span><b>" + t(p[0]) + "</b> " + t(p[1]) + "</span>"; }).join("");
+  }
+  function aplicarTextos() {
+    document.documentElement.lang = idioma();
+    $("titulo-accesos").textContent = t("accesos");
+    $("pie-normal").innerHTML = pie([["ok", "abrir"], ["atras", "salir"]]);
+    $("pie-orden").innerHTML = pie([["ok", "tomar"], ["flechas", "moverL"], ["atras", "terminar"]]);
+    $("ed-titulo").textContent = t("elegir"); $("ed-sub").textContent = t("elegirSub");
+    $("titulo-todas").textContent = t("disponibles");
+    $("b-ordenar").innerHTML = svg("ordenar") + t("ordenar");
+    $("b-buscar").innerHTML = svg("buscar") + t("buscarApps");
+    $("b-prefs").innerHTML = svg("ajustes") + t("prefs");
+    $("b-listo").innerHTML = svg("listo") + t("listo");
+    $("clima-elegir").innerHTML = svg("sol") + t("eligeCiudad");
+  }
+
+  // ---------- Catálogo ----------
+  var catalogo = {}, ordenCatalogo = [];
+  function agregar(it) {
+    var k = it.clave || it.id;
+    var ya = catalogo[k];
+    if (ya) {   // lo del catálogo base manda; de la TV solo se toma el ícono
+      if (it.imgs && it.imgs.length && !ya.icono) ya.imgs = it.imgs;   // HDMI, TV, etc. conservan su ícono de línea
+      if (!ya.nombre && it.nombre) ya.nombre = it.nombre;
+      return;
+    }
+    it.clave = k; catalogo[k] = it; ordenCatalogo.push(k);
+  }
+  CFG.catalogo.forEach(function (c) {
+    var o = {}; for (var p in c) o[p] = c[p]; o.base = true; agregar(o);
+  });
+  leer(K_APPS, []).forEach(agregar);   // apps encontradas la última vez: ícono al instante
+
+  // ---------- Entradas HDMI: el nombre del aparato conectado ----------
+  var K_HDMI = "clarity.hdmi.v1";
+  function aparatoConocido(n) {
+    var l = CFG.aparatos || [];
+    for (var i = 0; i < l.length; i++) {
+      try { if (new RegExp(l[i].patron, "i").test(n)) return l[i]; } catch (e) {}
+    }
+    return null;
+  }
+  // De la lista de la TV (ssap://tv/getExternalInputList) saca cómo mostrar cada HDMI.
+  function resumirEntradas(devs) {
+    var r = {};
+    devs.forEach(function (e) {
+      if (!/^com\.webos\.app\.hdmi\d$/.test(e.appId || "")) return;
+      var puerto = "HDMI " + e.port, fuente = "", audio = false;
+      (e.subList || []).forEach(function (s) {
+        if (s.id !== "SIMPLINK" || !s.osdName) return;
+        if (s.cecpDevType === 5) audio = true;          // barra de sonido / receptor
+        else if (!fuente) fuente = s.osdName;
+      });
+      var x = { puerto: puerto, fuente: fuente };
+      if (fuente || e.modified) {
+        var c = aparatoConocido(fuente || e.label);
+        x.nombre = e.modified ? e.label : (c ? c.nombre : fuente);
+        x.color = c ? c.color : null;
+        x.icono = c ? c.icono : "caja";
+        x.detalle = puerto;
+      } else {
+        x.nombre = puerto;
+        x.detalle = audio ? "@barra" : (e.connected ? "@conectado" : "@sinConectar");
+      }
+      r[e.appId] = x;
+    });
+    return r;
+  }
+  function aplicarEntradas(info) {
+    Object.keys(info).forEach(function (id) {
+      var it = catalogo[id], x = info[id];
+      if (!it) return;
+      it.nombre = x.nombre; it.detalle = x.detalle;
+      it.icono = x.icono || "hdmi"; it.color = x.color || null;
+    });
+    // los HDMI que esta TV no tiene, fuera del editor
+    ordenCatalogo = ordenCatalogo.filter(function (k) {
+      if (/^com\.webos\.app\.hdmi\d$/.test(k) && !info[k]) { delete catalogo[k]; return false; }
+      return true;
+    });
+  }
+  var entradasPrevias = leer(K_HDMI, null);
+  if (entradasPrevias) aplicarEntradas(entradasPrevias);
+
+  function recibirEntradas(devs) {
+    var info = resumirEntradas(devs), antes = entradasPrevias || {}, nuevo = null;
+    if (!Object.keys(info).length) return;
+    Object.keys(info).forEach(function (id) {
+      // un aparato nuevo en un puerto: se agrega solo a los accesos
+      if (entradasPrevias && info[id].fuente && (!antes[id] || antes[id].fuente !== info[id].fuente)) {
+        if (favoritos.indexOf(id) < 0) {
+          var i = favoritos.indexOf("com.webos.app.hdmi1");
+          favoritos.splice(i >= 0 ? i + 1 : favoritos.length, 0, id);
+          escribir(K_FAV, favoritos);
+        }
+        nuevo = info[id];
+      }
+    });
+    var cambio = JSON.stringify(info) !== JSON.stringify(antes);
+    entradasPrevias = info; escribir(K_HDMI, info);
+    if (cambio) { aplicarEntradas(info); repintar(); }
+    if (nuevo) avisar(t("nuevoAparato", nuevo.nombre, nuevo.puerto), 6000);
+  }
+
+  var favoritos = leer(K_FAV, null) || CFG.favoritos.slice();
+
+  // Posibles rutas del ícono, de mejor a peor. En webOS 25 las de red
+  // (https://IP:3001/...) usan un certificado propio que el navegador rechaza,
+  // así que primero se prueban los archivos locales de la TV.
+  function iconosDe(lp) {
+    var red = [], locales = [];
+    function poner(l, u) { if (u && red.indexOf(u) < 0 && locales.indexOf(u) < 0) l.push(u); }
+    ["largeIcon", "icon", "extraLargeIcon", "mediumLargeIcon"].forEach(function (campo) {
+      var ic = lp[campo] || "";
+      if (!ic) return;
+      // la TV sirve los íconos por su canal local en http://127.0.0.1:3000 (lo que sí carga)
+      var m = ic.match(/^https?:\/\/[^\/]+:300[01](\/resources\/.*)$/);
+      if (m) { poner(red, "http://127.0.0.1:3000" + m[1]); return; }
+      var lista = locales, poner1 = function (u) { poner(lista, u); };
+      if (/^(https?:|file:|data:image\/)/i.test(ic)) { poner1(ic); return; }
+      if (ic.charAt(0) === "/") { poner1("file://" + ic); return; }
+      if (lp.folderPath) poner1("file://" + lp.folderPath.replace(/\/$/, "") + "/" + ic);
+    });
+    return red.concat(locales);
+  }
+
+  function recibirApps(lps) {
+    var guardar = [];
+    lps.forEach(function (lp) { if (lp.id === "netflix") diag("netflix rutas: " + iconosDe(lp).join("  |  ")); });
+    lps.forEach(function (lp) {
+      var id = lp.appId || lp.id;
+      if (!id || id === "com.guidatronics.clarity") return;   // Clarity no se lista a sí misma
+      if (lp.systemApp && !catalogo[id]) return;  // apps internas de LG que no sirven como acceso
+      var it = { id: id, nombre: lp.title || id, imgs: iconosDe(lp) };
+      guardar.push(it);
+      agregar({ id: it.id, nombre: it.nombre, imgs: it.imgs });
+    });
+    escribir(K_APPS, guardar);
+    repintar();
+    return guardar.length;
+  }
+
+  // ---------- Descubrir apps instaladas ----------
+  var DEMO_APPS = [
+    { id: "spotify-beehive", title: "Spotify" }, { id: "com.apple.appletv", title: "Apple TV" },
+    { id: "com.crunchyroll.webapp", title: "Crunchyroll" }, { id: "cdp-30", title: "Plex" },
+    { id: "com.webos.app.lgchannels", title: "LG Channels" }, { id: "com.hbo.hbomax", title: "Max" }
+  ];
+  var DEMO_ENTRADAS = [
+    { appId: "com.webos.app.hdmi1", port: 1, label: "Amazon Fire T", connected: true,
+      subList: [{ id: "SIMPLINK", osdName: "Amazon Fire T", cecpDevType: 4 }] },
+    { appId: "com.webos.app.hdmi2", port: 2, label: "Sound Bar", connected: true,
+      subList: [{ id: "SIMPLINK", osdName: "Sound Bar", cecpDevType: 5 }] },
+    { appId: "com.webos.app.hdmi3", port: 3, label: "PS5", connected: true,
+      subList: [{ id: "SIMPLINK", osdName: "PS5", cecpDevType: 4 }] }
+  ];
+  // Vuelve a mirar los HDMI (al volver a Clarity y cada minuto): así aparece lo que conectes.
+  var ultimaRevision = 0, sinPermiso = false;
+  function revisarEntradas() {
+    if (!enTV || sinPermiso || document.hidden || Date.now() - ultimaRevision < 5000) return;
+    ultimaRevision = Date.now();
+    viaSSAP(0, false, true);
+  }
+  setInterval(revisarEntradas, 60e3);
+
+  function descubrir(manual) {
+    if (DEMO) { var n = recibirApps(DEMO_APPS); recibirEntradas(DEMO_ENTRADAS); if (manual) avisar(t("nApps", n)); return; }
+    if (!enTV) { if (manual) avisar(t("soloTV")); return; }
+    if (manual) avisar(t("buscando"), 4000);
+    ultimaRevision = Date.now(); sinPermiso = false;
+    luna("luna://com.webos.applicationManager/listLaunchPoints", {}, function (r) {
+      diag("luna listLaunchPoints: " + (r.launchPoints ? r.launchPoints.length + " apps" : "fallo " + (r.errorText || r.errorCode || "")));
+      if (r.returnValue !== false && r.launchPoints) {
+        var n = recibirApps(r.launchPoints);
+        if (manual) avisar(t("nApps", n));
+        viaSSAP(0, false, true);
+      } else {
+        viaSSAP(0, manual);   // webOS nuevos niegan la lista a apps del modo desarrollador
+      }
+    });
+  }
+
+  // El canal de control remoto de la propia TV sí da la lista, tras aceptar
+  // una sola vez un aviso en pantalla. La llave se guarda para no volver a preguntar.
+  var REINTENTOS = [2000, 5000, 15000];
+  function viaSSAP(intento, manual, soloEntradas) {
+    var ws, timer, cerrado = false, pregunto = false, faltan = soloEntradas ? 1 : 2;
+    function listo() { if (--faltan <= 0) fin(false); }
+    function fin(reintentar) {
+      if (cerrado) return; cerrado = true;
+      clearTimeout(timer); try { ws.close(); } catch (e) {}
+      if (reintentar && intento < REINTENTOS.length) {
+        setTimeout(function () { viaSSAP(intento + 1, manual, soloEntradas); }, REINTENTOS[intento]);
+      } else if (reintentar && manual && !soloEntradas) {
+        avisar(t("sinLista"));
+      }
+    }
+    function esperar() { clearTimeout(timer); timer = setTimeout(function () { fin(true); }, 8000); }
+    diag("ssap intento " + intento);
+    try { ws = new WebSocket("ws://127.0.0.1:3000"); } catch (e) { diag("ssap no abre: " + e); fin(true); return; }
+    esperar();
+    ws.onopen = function () {
+      var p = { pairingType: "PROMPT",
+                manifest: { manifestVersion: 1, appVersion: "1.0", permissions: ["READ_INSTALLED_APPS", "READ_INPUT_DEVICE_LIST"] } };
+      var llave = leer(K_SSAP, null);
+      if (llave) p["client-key"] = llave;
+      ws.send(JSON.stringify({ id: "registro", type: "register", payload: p }));
+    };
+    ws.onclose = function () { fin(!pregunto); };
+    ws.onmessage = function (ev) {
+      var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      diag("ssap ← " + m.id + " " + m.type + (m.error ? " " + m.error : ""));
+      if (m.id === "registro") {
+        if (m.type === "response" && m.payload && m.payload.pairingType === "PROMPT") {
+          pregunto = true; clearTimeout(timer);
+          avisar(t("aceptaAviso"), 15000);
+        } else if (m.type === "registered") {
+          escribir(K_SSAP, m.payload["client-key"]);
+          if (!soloEntradas)
+            ws.send(JSON.stringify({ id: "apps", type: "request",
+                                     uri: "ssap://com.webos.applicationManager/listLaunchPoints" }));
+          ws.send(JSON.stringify({ id: "entradas", type: "request", uri: "ssap://tv/getExternalInputList" }));
+          esperar();
+        } else if (m.type === "error") {
+          if (pregunto) sinPermiso = true;   // no volver a preguntar cada minuto
+          if (manual || pregunto) avisar(t("rechazado"));
+          fin(false);
+        }
+      } else if (m.id === "apps") {
+        if (m.payload && m.payload.launchPoints) {
+          var n = recibirApps(m.payload.launchPoints);
+          if (manual || pregunto) avisar(t("nApps", n));
+        }
+        listo();
+      } else if (m.id === "entradas") {
+        if (m.payload && m.payload.devices) recibirEntradas(m.payload.devices);
+        listo();
+      }
+    };
+  }
+
+  // ---------- Abrir apps ----------
+  var abriendo = null;
+  function abrir(it) {
+    if (abriendo) return;   // evita abrir dos veces por pulsar repetido
+    var nom = nombreDe(it);
+    if (!enTV) { avisar(t("vista", nom)); return; }
+    var p = it.url ? { id: "com.webos.app.browser", params: { target: it.url } } : { id: it.id };
+    var yo = abriendo = {};
+    avisar(t("abriendo", nom), 8000);
+    var t = setTimeout(function () {
+      if (abriendo !== yo) return;
+      abriendo = null; avisar(t("sinResp", nom));
+    }, 8000);
+    luna("luna://com.webos.applicationManager/launch", p, function (r) {
+      if (abriendo !== yo) return;
+      clearTimeout(t); abriendo = null;
+      if (r.returnValue === false) {
+        var txt = r.errorText || "";
+        avisar(/not installed|not found|does not exist|unknown app/i.test(txt)
+          ? t("noInstalada", nom)
+          : t("noAbrir", nom));
+      } else {
+        avisar(t("abriendo", nom), 1500);
+      }
+    });
+  }
+
+  // ---------- Cuadros ----------
+  function crearTile(it) {
+    var d = document.createElement("div");
+    d.className = "tile f";
+    function iconoLinea() {
+      var s = document.createElement("span"); s.innerHTML = svg(it.icono || "app");
+      d.insertBefore(s.firstChild, d.firstChild);
+    }
+    if (it.imgs && it.imgs.length) {
+      var im = document.createElement("img"), n = 0;
+      im.alt = "";
+      var limite;
+      function probar() {   // cada ruta tiene 3 s; si se cuelga se pasa a la siguiente
+        clearTimeout(limite);
+        limite = setTimeout(function () { if (!im.complete || !im.naturalWidth) im.onerror(); }, 3000);
+        im.src = it.imgs[n];
+      }
+      im.onload = function () { clearTimeout(limite); if (it.id === "netflix") diag("netflix OK: " + im.src); };
+      im.onerror = function () {   // probar la siguiente ruta; si ninguna sirve, texto o ícono de línea
+        clearTimeout(limite);
+        if (it.id === "netflix") diag("netflix falla: " + im.src);
+        n++;
+        if (n < it.imgs.length) { probar(); return; }
+        if (im.parentNode) im.parentNode.removeChild(im);
+        if (it.color) d.className += " de-color"; else iconoLinea();
+      };
+      probar();
+      d.appendChild(im);
+      if (it.color) d.style.background = it.color;
+    } else if (it.icono) {
+      iconoLinea();
+      if (it.color) d.style.background = it.color;
+    } else if (it.color) {
+      d.className += " de-color"; d.style.background = it.color;
+    } else {
+      iconoLinea();
+    }
+    var n = document.createElement("span");
+    n.className = "nombre"; n.textContent = nombreDe(it);   // texto de la TV: nunca como HTML
+    d.appendChild(n);
+    if (it.detalle) {
+      var dt = document.createElement("span");
+      dt.className = "detalle";
+      dt.textContent = it.detalle.charAt(0) === "@" ? t(it.detalle.slice(1)) : it.detalle;
+      d.appendChild(dt);
+    }
+    return d;
+  }
+
+  var modo = "normal";   // normal | editar | ordenar
+  var moviendo = null;   // clave del cuadro que se está moviendo
+  var listaEditor = [];
+
+  function pintarPrincipal(enfocarClave) {
+    var cont = $("accesos");
+    cont.innerHTML = "";
+    var foco = null;
+    favoritos.forEach(function (k) {
+      var it = catalogo[k];
+      if (!it) return;   // app desinstalada o aún no encontrada
+      var d = crearTile(it);
+      d.dataset.clave = k;
+      if (k === moviendo) d.className += " moviendo";
+      d._ok = function () {
+        if (modo === "ordenar") { moviendo = moviendo === k ? null : k; pintarPrincipal(k); }
+        else abrir(it);
+      };
+      cont.appendChild(d);
+      if (k === enfocarClave) foco = d;
+    });
+    var ed = document.createElement("div");
+    ed.className = "tile chico f"; ed.id = "t-editar";
+    ed.innerHTML = svg("editar") + "<span>" + t("editar") + "</span>";
+    ed._ok = function () { entrarEditor(); };
+    cont.appendChild(ed);
+    enfocar(foco || (enfocarClave === "editar" ? ed : cont.querySelector(".f")));
+  }
+
+  function pintarEditor(enfocarClave) {
+    var cont = $("todas"), pos = {}, foco = null;
+    favoritos.forEach(function (k, i) { pos[k] = i + 1; });
+    cont.innerHTML = "";
+    listaEditor.forEach(function (k) {
+      var it = catalogo[k];
+      if (!it) return;
+      var d = crearTile(it);
+      if (pos[k]) d.className += " elegido";
+      var m = document.createElement("span"); m.className = "marca"; d.appendChild(m);
+      if (pos[k]) { var o = document.createElement("span"); o.className = "orden"; o.textContent = pos[k]; d.appendChild(o); }
+      d._ok = function () {
+        var i = favoritos.indexOf(k);
+        if (i >= 0) favoritos.splice(i, 1); else favoritos.push(k);
+        escribir(K_FAV, favoritos);
+        pintarEditor(k);
+      };
+      d.dataset.clave = k;
+      cont.appendChild(d);
+      if (k === enfocarClave) foco = d;
+    });
+    if (foco) enfocar(foco);
+  }
+
+  function repintar() {
+    if (modo === "editar") {
+      ordenCatalogo.forEach(function (k) { if (listaEditor.indexOf(k) < 0) listaEditor.push(k); });
+      pintarEditor(actual && actual.dataset.clave);
+    } else {
+      pintarPrincipal(actual && actual.dataset.clave);
+    }
+  }
+
+  function entrarEditor() {
+    modo = "editar"; document.body.className = document.body.className.replace(/\s*(editando|ordenando)/g, "") + " editando";
+    // Primero lo elegido (en su orden) y luego todo lo demás. El orden no cambia mientras editas.
+    listaEditor = favoritos.filter(function (k) { return catalogo[k]; });
+    ordenCatalogo.forEach(function (k) { if (listaEditor.indexOf(k) < 0) listaEditor.push(k); });
+    pintarEditor();
+    enfocar($("todas").querySelector(".f"));
+  }
+  function salirEditor() {
+    if (!favoritos.length) { avisar(t("alMenosUno")); return; }
+    escribir(K_FAV, favoritos);
+    modo = "normal"; quitarClase("editando");
+    pintarPrincipal("editar");
+  }
+  function entrarOrdenar() {
+    if (!favoritos.length) { avisar(t("primeroElige")); return; }
+    escribir(K_FAV, favoritos);
+    modo = "ordenar"; moviendo = null;
+    quitarClase("editando"); document.body.className += " ordenando";
+    pintarPrincipal();
+  }
+  function salirOrdenar() {
+    moviendo = null; modo = "normal"; quitarClase("ordenando");
+    escribir(K_FAV, favoritos);
+    avisar(t("ordenGuardado"), 1500);
+    pintarPrincipal();
+  }
+  function quitarClase(c) { document.body.className = document.body.className.replace(new RegExp("\\s*" + c, "g"), ""); }
+
+  // Mover el cuadro tomado dentro de la lista
+  function moverTomado(delta) {
+    var visibles = favoritos.filter(function (k) { return catalogo[k]; });
+    var i = visibles.indexOf(moviendo), j = Math.max(0, Math.min(visibles.length - 1, i + delta));
+    if (i < 0 || i === j) return;
+    visibles.splice(i, 1); visibles.splice(j, 0, moviendo);
+    // conservar al final las claves ocultas (apps aún no encontradas)
+    favoritos = visibles.concat(favoritos.filter(function (k) { return !catalogo[k]; }));
+    pintarPrincipal(moviendo);
+  }
+
+  // ---------- Botones del editor ----------
+  $("b-ordenar")._ok = entrarOrdenar;
+  $("b-buscar")._ok = function () { descubrir(true); };
+  $("b-listo")._ok = salirEditor;
+  $("b-prefs")._ok = function () { entrarPrefs(); };
+  $("clima-elegir")._ok = function () { entrarPrefs(true); };
+
+  // ---------- Navegación espacial con el control ----------
+  var actual = null;
+  function enfocar(e) {
+    if (!e) return;
+    if (actual && actual !== e) actual.classList.remove("foco");
+    actual = e; e.classList.add("foco");
+    var g = e.parentNode;   // mantener visible dentro de la lista del editor
+    if (g && g.id === "todas") {
+      if (e.offsetTop + e.offsetHeight > g.scrollTop + g.clientHeight) g.scrollTop = e.offsetTop + e.offsetHeight - g.clientHeight + 20;
+      if (e.offsetTop < g.scrollTop) g.scrollTop = e.offsetTop - 20;
+    }
+  }
+  function visibles() {
+    return Array.prototype.filter.call(document.querySelectorAll(".f"), function (e) {
+      return e.offsetParent !== null && getComputedStyle(e).visibility !== "hidden";
+    });
+  }
+  function mover(dx, dy) {
+    var todos = visibles();
+    if (!actual || todos.indexOf(actual) < 0) { enfocar(todos[0]); return; }
+    var a = actual.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    var mejor = null, puntos = Infinity;
+    todos.forEach(function (c) {
+      if (c === actual) return;
+      var r = c.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      var prim = dx ? (cx - ax) * dx : (cy - ay) * dy;     // avance en la dirección pedida
+      var orto = dx ? Math.abs(cy - ay) : Math.abs(cx - ax);
+      if (prim <= 4) return;
+      var p = prim + orto * (dx ? 3 : 1.5);
+      if (p < puntos) { puntos = p; mejor = c; }
+    });
+    if (mejor) enfocar(mejor);
+  }
+
+  function ok() { if (actual && actual._ok) actual._ok(); }
+  function atras() {
+    if (modo === "ordenar") { if (moviendo) { moviendo = null; pintarPrincipal(actual && actual.dataset.clave); } else salirOrdenar(); return; }
+    if (modo === "editar") { salirEditor(); return; }
+    if (modo === "prefs") { salirPrefs(); return; }
+    if (enTV) window.close();
+  }
+
+  document.addEventListener("keydown", function (e) {
+    var k = e.keyCode, campo = document.activeElement && document.activeElement.tagName === "INPUT" ? document.activeElement : null;
+    if (campo) {   // escribiendo la ciudad: el teclado de la TV manda las letras
+      if (k === 13) { buscarCiudad(campo.value); e.preventDefault(); return; }
+      if (k === 38 || k === 40 || k === 461 || k === 27) { campo.blur(); if (k === 461 || k === 27) { e.preventDefault(); return; } }
+      else return;
+    }
+    if (modo === "ordenar" && moviendo && k >= 37 && k <= 40) {
+      moverTomado(k === 37 ? -1 : k === 39 ? 1 : k === 38 ? -COLS : COLS);
+      e.preventDefault(); return;
+    }
+    switch (k) {
+      case 37: mover(-1, 0); break;
+      case 39: mover(1, 0); break;
+      case 38: mover(0, -1); break;
+      case 40: mover(0, 1); break;
+      case 13: ok(); break;
+      case 461: case 27: case 8: atras(); break;   // 461 = Atrás del control LG
+      default: return;
+    }
+    e.preventDefault();
+  });
+  // Puntero del control Magic: pasar por encima enfoca, clic activa.
+  function cercano(t) { while (t && t !== document && !(t.classList && t.classList.contains("f"))) t = t.parentNode; return t && t.classList ? t : null; }
+  document.addEventListener("mousemove", function (e) { var t = cercano(e.target); if (t && t !== actual) enfocar(t); });
+  document.addEventListener("click", function (e) { var t = cercano(e.target); if (t) { enfocar(t); ok(); } });
+
+  // ---------- Reloj, fecha y fondo ----------
+  var solDatos = null;   // {salida, puesta} en ms, del clima
+  function reloj() {
+    var d = new Date(), h = d.getHours(), m = d.getMinutes(), mm = (m < 10 ? "0" : "") + m;
+    $("reloj").innerHTML = PREF.hora === "24" ? h + ":" + mm
+      : (h % 12 || 12) + ":" + mm + "<small>" + (h < 12 ? t("am") : t("pm")) + "</small>";
+    var saludo = t(h < 6 ? "buenasNoches" : h < 12 ? "buenosDias" : h < 19 ? "buenasTardes" : "buenasNoches");
+    var dia = t("dias")[d.getDay()], mes = t("meses")[d.getMonth()];
+    $("fecha").textContent = saludo + " · " + (idioma() === "en" ? dia + ", " + mes + " " + d.getDate()
+                                                                 : dia + " " + d.getDate() + " de " + mes);
+    // fondo: día, atardecer (1 h antes y después de la puesta) o noche
+    var tt = d.getTime(), fase;
+    if (solDatos) fase = tt < solDatos.salida || tt > solDatos.puesta + 3600e3 ? "noche" : tt > solDatos.puesta - 3600e3 ? "tarde" : "dia";
+    else fase = h < 7 || h >= 20 ? "noche" : h >= 18 ? "tarde" : "dia";
+    if (document.body.className.indexOf(fase) < 0) document.body.className = document.body.className.replace(/\b(dia|tarde|noche)\b/, fase);
+  }
+
+  // ---------- Clima (Open-Meteo, sin clave) ----------
+  function textoClima(c) {
+    if (c === 0) return t("cDespejado");
+    if (c <= 2) return t("cParcial");
+    if (c === 3) return t("cNublado");
+    if (c === 45 || c === 48) return t("cNiebla");
+    if (c >= 51 && c <= 57) return t("cLlovizna");
+    if (c >= 61 && c <= 67) return t("cLluvia");
+    if (c >= 71 && c <= 77) return t("cNieve");
+    if (c >= 80 && c <= 82) return t("cChubascos");
+    if (c === 85 || c === 86) return t("cNevadas");
+    if (c >= 95) return t("cTormenta");
+    return "";
+  }
+  function iconoClima(c, dia) {
+    if (c <= 1) return dia ? "sol" : "luna";
+    if (c <= 3) return "nube";
+    if (c === 45 || c === 48) return "niebla";
+    if ((c >= 71 && c <= 77) || c === 85 || c === 86) return "nieve";
+    if (c >= 95) return "tormenta";
+    return "lluvia";
+  }
+  var climaN = 0;
+  function clima() {
+    var c = PREF.clima, yo = ++climaN;
+    $("clima-elegir").hidden = !!c;
+    if (!c) { $("clima").hidden = true; return; }
+    if (!window.fetch) return;
+    var url = "https://api.open-meteo.com/v1/forecast?latitude=" + c.lat + "&longitude=" + c.lon +
+      "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=1" +
+      (PREF.unidad === "f" ? "&temperature_unit=fahrenheit" : "");
+    fetch(url).then(function (r) { return r.json(); }).then(function (d) {
+      if (yo !== climaN) return;   // llegó una respuesta vieja (se cambió la ciudad)
+      var a = d.current, dd = d.daily;
+      $("clima-icono").innerHTML = svg(iconoClima(a.weather_code, a.is_day));
+      $("clima-temp").textContent = Math.round(a.temperature_2m) + "°";
+      $("clima-texto").textContent = textoClima(a.weather_code) + " · " + c.lugar;
+      $("clima-rango").textContent = t("max") + " " + Math.round(dd.temperature_2m_max[0]) + "°  " + t("min") + " " + Math.round(dd.temperature_2m_min[0]) + "°";
+      // horas locales del lugar → hora de la TV (misma zona horaria)
+      solDatos = { salida: new Date(dd.sunrise[0]).getTime(), puesta: new Date(dd.sunset[0]).getTime() };
+      $("clima").hidden = false;
+      reloj();
+    }).catch(function () { /* sin internet: se oculta el clima */ });
+  }
+
+  // ---------- Preferencias ----------
+  var desdePrefs = "normal", resultados = [], ultimaBusqueda = "";
+  function opcion(texto, elegida, alElegir) {
+    var b = document.createElement("div");
+    b.className = "opcion f" + (elegida ? " sel" : "");
+    b.textContent = texto;
+    b._ok = alElegir;
+    return b;
+  }
+  function fila(titulo, hijos) {
+    var f = document.createElement("div"); f.className = "pref";
+    var l = document.createElement("div"); l.className = "pref-titulo"; l.textContent = titulo;
+    var o = document.createElement("div"); o.className = "pref-opciones";
+    hijos.forEach(function (h) { o.appendChild(h); });
+    f.appendChild(l); f.appendChild(o);
+    return f;
+  }
+  function cambiar(clave, valor) {
+    PREF[clave] = valor; guardarPref();
+    if (clave === "idioma") { aplicarTextos(); }
+    reloj(); clima();
+    pintarPrefs(clave + ":" + valor);
+  }
+  function pintarPrefs(enfocarClave) {
+    var cont = $("prefs-lista"), foco = null;
+    cont.innerHTML = "";
+    $("pr-titulo").textContent = t("prefs"); $("pr-sub").textContent = t("prefSub");
+    $("b-prefs-listo").innerHTML = svg("listo") + t("listo");
+
+    // Ciudad
+    var entrada = document.createElement("input");
+    entrada.id = "p-ciudad"; entrada.className = "campo f"; entrada.type = "text";
+    entrada.placeholder = t("ciudadPh"); entrada.dataset.clave = "ciudad";
+    entrada.value = resultados.length ? ultimaBusqueda : "";
+    entrada.setAttribute("autocomplete", "off");
+    entrada._ok = function () { entrada.focus(); };
+    var actualC = document.createElement("div"); actualC.className = "pref-actual";
+    actualC.textContent = PREF.clima ? t("climaDe", PREF.clima.lugar) : t("sinCiudad");
+    var hijosC = [entrada];
+    resultados.forEach(function (r, i) {
+      var b = opcion(r.texto, false, function () {
+        PREF.clima = { lugar: r.nombre, lat: r.lat, lon: r.lon };
+        resultados = []; guardarPref(); clima(); pintarPrefs("ciudad");
+        avisar(t("climaDe", r.nombre), 2000);
+      });
+      b.dataset.clave = "res:" + i; b.className += " resultado";
+      hijosC.push(b);
+    });
+    var fc = fila(t("ciudad"), hijosC); fc.querySelector(".pref-titulo").appendChild(actualC);
+    cont.appendChild(fc);
+
+    cont.appendChild(fila(t("hora"), [
+      opcion(t("h12"), PREF.hora === "12", function () { cambiar("hora", "12"); }),
+      opcion(t("h24"), PREF.hora === "24", function () { cambiar("hora", "24"); })
+    ]));
+    cont.appendChild(fila(t("temp"), [
+      opcion("°C", PREF.unidad === "c", function () { cambiar("unidad", "c"); }),
+      opcion("°F", PREF.unidad === "f", function () { cambiar("unidad", "f"); })
+    ]));
+    cont.appendChild(fila(t("idioma"), [
+      opcion(t("auto"), PREF.idioma === "auto", function () { cambiar("idioma", "auto"); }),
+      opcion("Español", PREF.idioma === "es", function () { cambiar("idioma", "es"); }),
+      opcion("English", PREF.idioma === "en", function () { cambiar("idioma", "en"); })
+    ]));
+    // claves para volver a enfocar lo mismo tras repintar
+    var ops = cont.querySelectorAll(".pref:not(:first-child) .opcion");
+    var nombres = ["hora:12", "hora:24", "unidad:c", "unidad:f", "idioma:auto", "idioma:es", "idioma:en"];
+    Array.prototype.forEach.call(ops, function (o, i) { o.dataset.clave = nombres[i]; });
+    if (enfocarClave) foco = cont.querySelector('[data-clave="' + enfocarClave + '"]');
+    enfocar(foco || entrada);
+  }
+  function buscarCiudad(texto) {
+    texto = (texto || "").trim();
+    if (texto.length < 2) return;
+    ultimaBusqueda = texto;
+    if (!window.fetch) return;
+    avisar(t("buscandoCiudad"), 4000);
+    fetch("https://geocoding-api.open-meteo.com/v1/search?count=5&format=json&language=" + idioma() +
+          "&name=" + encodeURIComponent(texto))
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        resultados = (d.results || []).map(function (r) {
+          var extra = [r.admin1, r.country].filter(function (x) { return x && x !== r.name; }).join(", ");
+          return { nombre: r.name, lat: r.latitude, lon: r.longitude, texto: r.name + (extra ? " · " + extra : "") };
+        });
+        if (!resultados.length) { avisar(t("sinResultados"), 4000); return; }
+        $("aviso").className = "";
+        pintarPrefs("res:0");
+      })
+      .catch(function () { avisar(t("sinRed"), 4000); });
+  }
+  function entrarPrefs(ciudad) {
+    desdePrefs = modo; modo = "prefs"; resultados = [];
+    quitarClase("editando"); quitarClase("ordenando"); document.body.className += " prefs";
+    pintarPrefs(ciudad ? "ciudad" : null);
+  }
+  function salirPrefs() {
+    var e = document.activeElement; if (e && e.blur) e.blur();
+    quitarClase("prefs"); resultados = [];
+    if (desdePrefs === "editar") { modo = "editar"; document.body.className += " editando"; pintarEditor(); enfocar($("b-prefs")); }
+    else { modo = "normal"; pintarPrincipal(); }
+  }
+  $("b-prefs-listo")._ok = salirPrefs;
+
+  // ---------- Arranque ----------
+  document.addEventListener("webOSRelaunch", function () {
+    revisarDiag(); if ($("diag")) descubrir(true); else revisarEntradas();
+    if (modo !== "normal") { modo = "normal"; moviendo = null; quitarClase("editando"); quitarClase("ordenando"); quitarClase("prefs"); }
+    pintarPrincipal(); reloj();
+  });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { reloj(); clima(); revisarEntradas(); } });
+
+  aplicarTextos();
+  revisarDiag();
+  diag("arranque " + location.href.slice(0, 60) + " enTV=" + enTV);
+  reloj(); setInterval(reloj, 15000);
+  clima(); setInterval(clima, 20 * 60e3);
+  pintarPrincipal();
+  if (!PREF.clima && !DEMO) avisar(t("eligeCiudad"), 5000);
+  var pantallaURL = location.search.match(/[?&]screen=(edit|prefs)/);   // capturas del modo demo
+  if (DEMO && pantallaURL) setTimeout(function () { if (pantallaURL[1] === "edit") entrarEditor(); else entrarPrefs(); }, 300);
+  descubrir(false);
+})();

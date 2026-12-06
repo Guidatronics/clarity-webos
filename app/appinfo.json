@@ -1,0 +1,20 @@
+{
+  "id": "com.guidatronics.clarity",
+  "version": "1.0.0",
+  "vendor": "Guidatronics",
+  "type": "web",
+  "main": "index.html",
+  "title": "Clarity",
+  "icon": "clarity-80.png",
+  "largeIcon": "clarity-130.png",
+  "bgColor": "#0b0d10",
+  "iconColor": "#0f2626",
+  "resolution": "1920x1080",
+  "disallowScrollingInMainFrame": true,
+  "supportQuickStart": true,
+  "requiredPermissions": [
+    "applications",
+    "applications.launcher"
+  ],
+  "disableBackHistoryAPI": true
+}

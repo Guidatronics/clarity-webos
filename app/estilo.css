@@ -1,0 +1,116 @@
+/* Inicio: diseñado a 1920x1080. 1rem = 16 px a ese ancho.
+   Sin desenfoques (backdrop-filter): el procesador de la TV es modesto. */
+html { font-size: calc(100vw / 120); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body {
+  width: 100vw; height: 100vh; overflow: hidden;
+  color: #eef0f3; background: #0b0d10;
+  font-family: "LG Smart UI", "Museo Sans", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 2s;
+}
+/* Fondo según la hora: un degradado suave, barato de pintar */
+body.dia    { background: radial-gradient(ellipse at 85% -10%, #1d3550 0%, #0e1621 55%, #0b0d10 100%); }
+body.tarde  { background: radial-gradient(ellipse at 85% -10%, #4a2c1d 0%, #1a1414 55%, #0b0d10 100%); }
+body.noche  { background: radial-gradient(ellipse at 85% -10%, #12302d 0%, #0c1716 55%, #0b0d10 100%); }
+
+#app { height: 100%; padding: 5rem 6rem 4rem; }
+section { height: 100%; flex-direction: column; display: none; }
+body:not(.editando):not(.prefs) #principal { display: flex; }
+body.prefs #prefs-pantalla { display: flex; }
+body.editando #editor { display: flex; }
+
+header { display: flex; align-items: flex-start; justify-content: space-between; }
+#reloj { font-size: 7.5rem; font-weight: 300; letter-spacing: -0.15rem; line-height: 1; }
+#reloj small { font-size: 2.2rem; margin-left: .6rem; color: #9aa1ab; letter-spacing: 0; }
+#fecha { font-size: 1.8rem; color: #9aa1ab; margin-top: 1rem; }
+
+#clima { text-align: right; }
+.clima-fila { display: flex; align-items: center; justify-content: flex-end; gap: 1.2rem; }
+#clima-icono svg { width: 4.6rem; height: 4.6rem; }
+#clima-temp { font-size: 5rem; font-weight: 300; line-height: 1; }
+#clima-texto { font-size: 1.6rem; color: #c3c8cf; margin-top: .8rem; }
+#clima-rango { font-size: 1.4rem; color: #7d848f; margin-top: .4rem; }
+
+h2 { font-size: 1.4rem; font-weight: 500; color: #6f7782; letter-spacing: .15rem;
+     text-transform: uppercase; margin: auto 0 1.6rem; }
+
+svg { stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+.grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.8rem; }
+#todas { position: relative; overflow: hidden; flex: 1 1 auto; min-height: 0; align-content: start;
+         padding: 1.2rem; margin: -1.2rem; }
+#todas .tile { height: 9.2rem; font-size: 1.5rem; gap: .7rem; }
+#todas .tile img { width: 4.2rem; height: 4.2rem; }
+#todas .tile svg { width: 3.4rem; height: 3.4rem; }
+#todas .tile .detalle { font-size: 1.2rem; font-weight: 400; color: rgba(238,240,243,.55); margin-top: -.6rem; }
+#todas .tile .detalle { font-size: 1.1rem; margin-top: -.4rem; }
+.tile.de-color .nombre { font-size: 1.9rem; }
+#editor h2 { margin: 3rem 0 1.6rem; }
+
+.tile {
+  position: relative; height: 11.5rem; border-radius: 1.4rem;
+  background: #171a1f; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 1rem;
+  font-size: 1.7rem; font-weight: 500;
+  border: .25rem solid transparent; overflow: hidden;
+  transition: transform .12s ease-out, border-color .12s;
+}
+.tile img { width: 6.4rem; height: 6.4rem; object-fit: contain; border-radius: 1.1rem; }
+.tile svg { width: 4.4rem; height: 4.4rem; }
+.tile .nombre { max-width: 90%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile.de-color .nombre { font-size: 2.2rem; font-weight: 700; }
+.tile.chico { background: transparent; border-style: dashed; border-color: #2a2f37; color: #9aa1ab; }
+
+.foco { border-color: #4fe3c1 !important; border-style: solid !important; transform: scale(1.06); color: #eef0f3; }
+
+/* Editor */
+.tile .marca { position: absolute; top: 1rem; right: 1rem; width: 2.2rem; height: 2.2rem;
+               border-radius: 50%; border: .2rem solid #4a515c; }
+.tile.elegido .marca { background: #4fe3c1; border-color: #4fe3c1; }
+.tile .orden { position: absolute; top: 1rem; left: 1.2rem; font-size: 1.3rem; font-weight: 700; color: #4fe3c1; }
+.titulo { font-size: 3.4rem; font-weight: 300; }
+.sub { font-size: 1.6rem; color: #9aa1ab; margin-top: 1rem; }
+.botones { display: flex; gap: 1.2rem; }
+.boton { font-size: 1.5rem; padding: 1.1rem 2.2rem; border-radius: 99rem; background: #1d2127;
+         border: .2rem solid transparent; display: flex; align-items: center; gap: .8rem;
+         transition: transform .12s; }
+.boton svg { width: 2rem; height: 2rem; }
+.boton.primario { background: #4fe3c1; color: #0f2626; }
+.boton.foco { transform: scale(1.05); }
+.boton.primario.foco { border-color: #fff !important; }
+
+/* Ordenar */
+.pie { font-size: 1.3rem; color: #5b626c; margin-top: 2.4rem; display: flex; gap: 3rem; }
+.pie b { color: #9aa1ab; font-weight: 500; }
+#pie-orden { display: none; }
+body.ordenando #pie-orden { display: flex; }
+body.ordenando #pie-normal { display: none; }
+body.ordenando .tile.chico { visibility: hidden; }
+body.ordenando #titulo-accesos { color: #4fe3c1; }
+.tile.moviendo { transform: scale(1.1) translateY(-0.8rem); box-shadow: 0 1.6rem 3rem rgba(0,0,0,.55); z-index: 2; }
+
+#aviso { position: fixed; left: 50%; bottom: 4rem; transform: translateX(-50%);
+         background: #23272e; padding: 1.2rem 2.4rem; border-radius: 1rem; font-size: 1.5rem;
+         opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 70vw; text-align: center; }
+#aviso.ver { opacity: 1; }
+
+/* Preferencias */
+#clima-elegir { font-size: 1.5rem; color: #c3c8cf; }
+#prefs-lista { margin-top: 3.4rem; display: flex; flex-direction: column; gap: 2.6rem; }
+.pref { display: flex; align-items: flex-start; gap: 3rem; }
+.pref-titulo { width: 26rem; flex: none; font-size: 1.9rem; padding-top: 1rem; }
+.pref-actual { font-size: 1.4rem; color: #7d848f; margin-top: .6rem; }
+.pref-opciones { display: flex; flex-wrap: wrap; gap: 1.2rem; flex: 1; }
+.opcion { font-size: 1.6rem; padding: 1.1rem 2.4rem; border-radius: 99rem; background: #1d2127;
+          border: .2rem solid transparent; transition: transform .12s; }
+.opcion.sel { background: #4fe3c1; color: #0f2626; font-weight: 500; }
+.opcion.foco { transform: scale(1.05); }
+.opcion.resultado { border-radius: 1rem; background: #171a1f; }
+.campo { width: 46rem; font: inherit; font-size: 1.7rem; color: #eef0f3; background: #171a1f;
+         border: .25rem solid #2a2f37; border-radius: 1rem; padding: 1rem 1.6rem; outline: none; }
+.campo.foco, .campo:focus { border-color: #4fe3c1; }
+.campo::placeholder { color: #6f7782; }
+.boton { white-space: nowrap; }
+header > div:first-child { flex: 1; min-width: 0; margin-right: 3rem; }
