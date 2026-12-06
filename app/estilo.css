@@ -215,3 +215,19 @@ body.vidrio.dia .tile.elegido .marca, body.vidrio.dia .opcion.sel { background: 
 body.vidrio.dia .tile.con-color, body.vidrio.dia .tile.marca-app { color: #fff; }
 body.vidrio.dia #todas .tile .detalle { color: #6b747b; }
 body.vidrio.dia #todas .tile.con-color .detalle { color: rgba(255,255,255,.75); }
+
+/* Paleta Menta (los colores del logo): verde agua de día, verde petróleo de noche */
+body.vidrio.dia { background: radial-gradient(ellipse at 85% -10%, #f6fffc 0%, #d6f3e9 50%, #b8e3d6 100%); color: #0f2626; }
+body.vidrio.noche { background: radial-gradient(ellipse at 85% -10%, #1f5048 0%, #0f2626 50%, #071413 100%); }
+body.vidrio.dia #fecha, body.vidrio.dia #reloj small, body.vidrio.dia #clima-rango, body.vidrio.dia .h-t, body.vidrio.dia .pie { color: #3d6a63; }
+body.vidrio.dia #horas-titulo { color: #2f7f6f; }
+body.vidrio.dia .hora-c { background: rgba(255,255,255,.42); border-color: rgba(255,255,255,.8); box-shadow: 0 .4rem 1.4rem rgba(15,38,38,.08); }
+body.vidrio.dia .hora-c:first-child { background: #0f2626; color: #e8fff9; border-color: #0f2626; }
+body.vidrio.dia .hora-c:first-child .h-t { color: #4fe3c1; }
+body.vidrio.dia #accesos { background: rgba(255,255,255,.35); border-color: rgba(255,255,255,.75); box-shadow: 0 2rem 5rem rgba(15,38,38,.18), inset 0 .1rem 0 #fff; }
+body.vidrio.noche #accesos { background: rgba(79,227,193,.07); border-color: rgba(79,227,193,.28); }
+body.vidrio.noche .hora-c { background: rgba(79,227,193,.06); border-color: rgba(79,227,193,.18); }
+body.vidrio.noche .hora-c:first-child { background: #4fe3c1; color: #0f2626; }
+body.vidrio.noche .hora-c:first-child .h-t { color: #0f2626; }
+body.vidrio.dia #accesos #t-editar { background: #0f2626; color: #4fe3c1; }
+body.vidrio.noche #accesos #t-editar { background: #4fe3c1; color: #0f2626; }
