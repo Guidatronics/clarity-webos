@@ -432,13 +432,13 @@
     var p = it.url ? { id: "com.webos.app.browser", params: { target: it.url } } : { id: it.id };
     var yo = abriendo = {};
     avisar(t("abriendo", nom), 8000);
-    var t = setTimeout(function () {
+    var espera = setTimeout(function () {
       if (abriendo !== yo) return;
       abriendo = null; avisar(t("sinResp", nom));
     }, 8000);
     luna("luna://com.webos.applicationManager/launch", p, function (r) {
       if (abriendo !== yo) return;
-      clearTimeout(t); abriendo = null;
+      clearTimeout(espera); abriendo = null;
       if (r.returnValue === false) {
         var txt = r.errorText || "";
         avisar(/not installed|not found|does not exist|unknown app/i.test(txt)
