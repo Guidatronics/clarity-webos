@@ -25,8 +25,9 @@ with one button: big tiles for the apps you actually use, the time, and the weat
 - **New on your apps.** Posters of the latest episodes on the streaming services you have installed
   (Netflix, Prime Video, Disney+, Apple TV…). Press OK on one to open its app. You can hide them in
   Preferences.
-- **Screensaver clock.** After 5 minutes without touching the remote, a big clock with the weather
-  shows up, moves around the screen and dims at night. Choose 15 minutes or turn it off in Preferences.
+- **Screensaver clock.** When you leave the remote alone for a few minutes, a big clock with the
+  weather replaces LG's screensaver. It moves around the screen and dims at night. Turn it off in
+  Preferences to get LG's back.
 - **English and Spanish**, 12 or 24-hour clock, °C or °F.
 - **Light.** About 90 KB, no frameworks, no heavy effects. Made for modest TV processors.
 - **Private.** No tracking and no accounts. Settings stay on the TV. The only outside services are

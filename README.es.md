@@ -27,8 +27,9 @@ hora y el clima.
 - **Novedades en tus apps.** Pósters de los episodios más recientes en los servicios que tienes
   instalados (Netflix, Prime Video, Disney+, Apple TV…). Con OK se abre su app. Se pueden ocultar en
   Preferencias.
-- **Reloj protector de pantalla.** Tras 5 minutos sin tocar el control aparece un reloj grande con
-  el clima, que cambia de lugar y se atenúa de noche. En Preferencias eliges 15 minutos o apagarlo.
+- **Reloj protector de pantalla.** Si dejas el control unos minutos, en lugar del protector de LG
+  aparece un reloj grande con el clima, que cambia de lugar y se atenúa de noche. Si lo apagas en
+  Preferencias, vuelve el de LG.
 - **Español e inglés**, reloj de 12 o 24 horas, °C o °F.
 - **Ligera.** Unos 90 KB, sin librerías ni efectos pesados. Hecha para procesadores modestos.
 - **Privada.** Sin rastreo ni cuentas. Las preferencias se quedan en la TV. Los únicos servicios

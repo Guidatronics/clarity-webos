@@ -989,6 +989,27 @@
   }
   setInterval(revisarProtector, 10e3);
 
+  // El protector de LG sale antes que el nuestro. webOS pregunta a las apps antes de mostrarlo:
+  // en la pantalla principal (y con nuestro protector activo) respondemos que no.
+  var puenteLG = null;
+  function frenarProtectorLG() {
+    if (!enTV || puenteLG) return;
+    puenteLG = new window.PalmServiceBridge();
+    puenteLG.onservicecallback = function (msg) {
+      var r; try { r = JSON.parse(msg); } catch (e) { return; }
+      if (r.returnValue === false) { diag("protector LG: " + (r.errorText || r.errorCode)); return; }
+      if (r.timestamp == null) return;
+      var nuestro = +PREF.protector > 0 && modo === "normal" && !document.hidden;
+      luna("luna://com.webos.service.tvpower/power/responseScreenSaverRequest",
+           { clientName: "com.guidatronics.clarity", ack: !nuestro, timestamp: r.timestamp });
+      if (nuestro && !protegiendo) mostrarProtector();   // LG quería protector: sale el nuestro
+      diag("protector LG pedido → " + (nuestro ? "el de Clarity" : "el de LG"));
+    };
+    puenteLG.call("luna://com.webos.service.tvpower/power/registerScreenSaverRequest",
+                  JSON.stringify({ subscribe: true, clientName: "com.guidatronics.clarity" }));
+  }
+  frenarProtectorLG();
+
   // Fondo teñido con el color del cuadro enfocado: dos capas que se cruzan (solo opacidad)
   var capaBrillo = 0, colorBrillo = null;
   function brillo(color) {
