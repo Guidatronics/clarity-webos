@@ -85,6 +85,8 @@ def empaquetar():
             if len(b) % 2:
                 f.write(b"\n")
     print(f"Paquete listo: {salida} ({os.path.getsize(salida) // 1024} KB, {len(datos)} archivos)")
+    if os.path.exists(os.path.join(APP, "config.local.js")):
+        print("Incluye app/config.local.js (tus ajustes personales): no publiques este paquete.")
     return salida
 
 

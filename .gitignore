@@ -3,3 +3,4 @@ dist/
 __pycache__/
 .tv-ip
 captura-tv.jpg
+app/config.local.js

@@ -90,9 +90,10 @@
   var PREF = leer(K_PREF, {});
   if (!PREF.clima && CFG.clima) PREF.clima = CFG.clima;
   if (!PREF.clima && DEMO) PREF.clima = { lugar: "Ciudad de México", lat: 19.4326, lon: -99.1332 };
-  PREF.hora = PREF.hora || "12";          // "12" | "24"
-  PREF.unidad = PREF.unidad || "c";       // "c" | "f"
-  PREF.idioma = PREF.idioma || "auto";    // "auto" | "es" | "en"
+  var BASE = CFG.prefs || {};             // valores iniciales opcionales de config.js / config.local.js
+  PREF.hora = PREF.hora || BASE.hora || "12";          // "12" | "24"
+  PREF.unidad = PREF.unidad || BASE.unidad || "c";     // "c" | "f"
+  PREF.idioma = PREF.idioma || BASE.idioma || "auto";  // "auto" | "es" | "en"
   var langURL = location.search.match(/[?&]lang=(es|en)/);   // para capturas: ?demo=1&lang=en
   if (langURL) PREF.idioma = langURL[1];
   function guardarPref() { escribir(K_PREF, PREF); }

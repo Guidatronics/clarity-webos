@@ -73,8 +73,17 @@ To try the interface on your computer, serve `app/` and open `index.html?demo=1`
 
 ## Customize
 
-`app/config.js` holds the starting tiles, the base catalog, and the HDMI device patterns
-(name, color, icon). Changes made on the TV (Edit, Preferences) take priority.
+`app/config.js` holds the starting tiles, the base catalog, the HDMI device patterns
+(name, color, icon) and optional starting preferences. Changes made on the TV (Edit, Preferences)
+take priority.
+
+For your own TV, put personal settings in `app/config.local.js` (ignored by git), for example
+`CLARITY_CONFIG.clima = { lugar: "Madrid", lat: 40.4168, lon: -3.7038 };`. It is included when
+you build with `scripts/empaquetar.py`, so don't share that package.
+
+`scripts/renovar.py` sends alerts as macOS notifications. To get them another way (Telegram,
+email…), set `CLARITY_AVISO` to a command before `--instalar`; it receives the text as its last
+argument.
 
 ## Limitations
 

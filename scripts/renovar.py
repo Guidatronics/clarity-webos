@@ -2,6 +2,7 @@
 """Renueva solo el modo desarrollador de la TV para que LG no borre Clarity.
 
   python3 scripts/renovar.py --instalar   # lee el código de la TV y programa la renovación diaria
+                                          # (CLARITY_AVISO="comando" antes, para recibir los avisos a tu manera)
   python3 scripts/renovar.py --estado     # cuánto tiempo le queda (no renueva)
   python3 scripts/renovar.py              # renueva ahora
   python3 scripts/renovar.py --quitar     # deja de renovar solo
@@ -13,6 +14,7 @@ desarrollador), lo vuelve a leer de la TV si está encendida; si no puede, avisa
 
 El código se guarda en ~/.config/clarity/devmode.json (solo tuyo).
 """
+import html
 import json
 import os
 import re
@@ -152,11 +154,16 @@ def renovar(solo_estado=False):
 
 
 def instalar():
-    ip = ip_tv()
-    token = leer_de_tv(ip)
-    h = restante(token)
+    token = guardado().get("token")
+    h = restante(token) if token else None
+    if h is None:                              # sin código guardado o ya no vale: leerlo de la TV
+        token = leer_de_tv(ip_tv())
+        h = restante(token)
     if h is None:
         sys.exit("LG no reconoce el código de la TV: abre la app Developer Mode e inicia sesión.")
+    aviso = os.environ.get("CLARITY_AVISO")    # se guarda para que launchd también lo use
+    entorno = (f" <key>EnvironmentVariables</key><dict><key>CLARITY_AVISO</key>"
+               f"<string>{html.escape(aviso)}</string></dict>\n") if aviso else ""
     os.makedirs(CONF, mode=0o700, exist_ok=True)
     shutil.copy(os.path.abspath(__file__), COPIA)
     os.chmod(COPIA, 0o700)
@@ -166,7 +173,7 @@ def instalar():
 <plist version="1.0"><dict>
  <key>Label</key><string>{ETIQUETA}</string>
  <key>ProgramArguments</key><array><string>{PYTHON}</string><string>{COPIA}</string></array>
- <key>StartCalendarInterval</key><dict><key>Hour</key><integer>10</integer><key>Minute</key><integer>0</integer></dict>
+{entorno} <key>StartCalendarInterval</key><dict><key>Hour</key><integer>10</integer><key>Minute</key><integer>0</integer></dict>
  <key>StandardOutPath</key><string>/dev/null</string>
  <key>StandardErrorPath</key><string>{CONF}/renovar.err</string>
 </dict></plist>

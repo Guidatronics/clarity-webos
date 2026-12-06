@@ -7,6 +7,13 @@ window.CLARITY_CONFIG = {
   //   Optional default / Opcional: clima: { lugar: "Madrid", lat: 40.4168, lon: -3.7038 },
   clima: null,
 
+  // Optional starting preferences / Preferencias iniciales opcionales:
+  //   prefs: { hora: "24", unidad: "f", idioma: "en" },
+
+  // Personal overrides that stay out of git: create app/config.local.js, e.g.
+  // Ajustes personales fuera de git: crea app/config.local.js, por ejemplo
+  //   CLARITY_CONFIG.clima = { lugar: "Madrid", lat: 40.4168, lon: -3.7038 };
+
   // Tiles shown the first time, in this order (catalog keys).
   favoritos: [
     "netflix", "youtube.leanback.v4", "amazon", "com.disney.disneyplus-prod",
