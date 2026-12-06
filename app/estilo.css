@@ -98,7 +98,8 @@ body.ordenando #titulo-accesos { color: #4fe3c1; }
 
 /* Preferencias */
 #clima-elegir { font-size: 1.5rem; color: #c3c8cf; }
-#prefs-lista { margin-top: 3.4rem; display: flex; flex-direction: column; gap: 2.6rem; }
+#prefs-lista { margin-top: 3rem; display: flex; flex-direction: column; gap: 2rem; flex: 1 1 auto; min-height: 0;
+                overflow: hidden; padding: .6rem; margin-left: -.6rem; margin-right: -.6rem; }
 .pref { display: flex; align-items: flex-start; gap: 3rem; }
 .pref-titulo { width: 26rem; flex: none; font-size: 1.9rem; padding-top: 1rem; }
 .pref-actual { font-size: 1.4rem; color: #7d848f; margin-top: .6rem; }
@@ -231,3 +232,53 @@ body.vidrio.noche .hora-c:first-child { background: #4fe3c1; color: #0f2626; }
 body.vidrio.noche .hora-c:first-child .h-t { color: #0f2626; }
 body.vidrio.dia #accesos #t-editar { background: #0f2626; color: #4fe3c1; }
 body.vidrio.noche #accesos #t-editar { background: #4fe3c1; color: #0f2626; }
+
+/* ===================== Novedades en tus apps (pósters) ===================== */
+#lado { display: flex; flex-direction: column; align-items: flex-end; }
+#estrenos { margin-top: auto; margin-bottom: 2.4rem; }
+.estrenos-cab { display: flex; align-items: baseline; gap: 1.6rem; font-size: 1.5rem; margin-bottom: 1.2rem; }
+#estrenos-titulo { font-weight: 600; letter-spacing: .12rem; text-transform: uppercase; color: #7d848f; }
+#estrenos-fuente { font-size: 1.1rem; opacity: .55; }
+#estrenos-lista { display: flex; gap: 1.6rem; overflow: hidden; padding: 1rem 1.2rem 0; margin: -1rem -1.2rem 0; }
+.poster { flex: none; width: 10.4rem; display: flex; flex-direction: column; gap: .35rem; }
+.p-arte { position: relative; width: 10.4rem; height: 14.6rem; border-radius: 1.2rem; overflow: hidden;
+          background: rgba(255,255,255,.08); box-shadow: 0 .8rem 2rem rgba(0,0,0,.3);
+          transition: transform .15s ease-out, box-shadow .15s; }
+.p-arte img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.p-grande { position: absolute; left: 1rem; right: 1rem; bottom: 1.2rem; font-size: 1.7rem; font-weight: 700;
+            line-height: 1.1; color: #fff; text-shadow: 0 .2rem .8rem rgba(0,0,0,.4); }
+.p-titulo { font-size: 1.3rem; font-weight: 600; margin-top: .5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-info { font-size: 1.1rem; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.poster.foco .p-arte { transform: scale(1.07); box-shadow: 0 0 0 .3rem #4fe3c1, 0 1.4rem 3rem rgba(0,0,0,.45); }
+body.dia .poster.foco .p-arte { box-shadow: 0 0 0 .3rem #2cc9a6, 0 1.4rem 3rem rgba(15,38,38,.25); }
+body.vidrio.dia #estrenos-titulo { color: #2f7f6f; }
+body.vidrio.dia .p-info { color: #3d6a63; opacity: 1; }
+
+/* Con pósters: próximas horas chicas, debajo del clima */
+body.con-estrenos #horas { margin-top: 1.4rem; }
+body.con-estrenos .horas-cab { justify-content: flex-end; font-size: 1.2rem; margin-bottom: .8rem; }
+body.con-estrenos #horas-titulo { display: none; }
+body.con-estrenos #lluvia svg { width: 1.6rem; height: 1.6rem; }
+body.con-estrenos #horas-lista { gap: .6rem; }
+body.con-estrenos .hora-c { width: 6.2rem; padding: .7rem 0 .6rem; border-radius: 1.1rem; gap: .25rem; }
+body.con-estrenos .hora-c svg { width: 1.9rem; height: 1.9rem; }
+body.con-estrenos .h-t { font-size: 1rem; white-space: nowrap; }
+body.con-estrenos .h-g { font-size: 1.5rem; }
+body.con-estrenos .h-p { display: none; }
+body.con-estrenos #clima-icono svg { width: 3.8rem; height: 3.8rem; }
+body.con-estrenos #clima-temp { font-size: 4.2rem; }
+body.con-estrenos #clima-texto { margin-top: .5rem; }
+body.con-estrenos .pie { margin-top: 1.4rem; }
+
+/* ===================== Protector de pantalla ===================== */
+#protector { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 5; background: #000; cursor: none; }
+#pt-caja { position: absolute; left: 0; top: 0; padding: 6rem; color: #e8f3f1; transition: opacity .8s; }
+#pt-caja.salto { opacity: 0; }
+#pt-reloj { font-size: 12rem; font-weight: 600; letter-spacing: -.3rem; line-height: 1; }
+#pt-reloj small { font-size: 3rem; font-weight: 400; margin-left: .8rem; letter-spacing: 0; color: #7fa9a1; }
+#pt-fecha { font-size: 2.2rem; color: #7fa9a1; margin-top: 1.4rem; }
+#pt-clima { display: flex; align-items: center; gap: 1rem; font-size: 2rem; color: #7fa9a1; margin-top: 1.2rem; }
+#pt-clima svg { width: 2.8rem; height: 2.8rem; }
+body.noche #pt-caja { color: #8da7a2; }          /* de noche, más tenue */
+body.noche #pt-reloj small, body.noche #pt-fecha, body.noche #pt-clima { color: #4d6661; }
+body.con-estrenos #accesos { margin-top: 0; }

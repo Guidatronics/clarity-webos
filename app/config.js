@@ -8,7 +8,8 @@ window.CLARITY_CONFIG = {
   clima: null,
 
   // Optional starting preferences / Preferencias iniciales opcionales:
-  //   prefs: { hora: "24", unidad: "f", idioma: "en", estilo: "clasico" },
+  //   prefs: { hora: "24", unidad: "f", idioma: "en", estilo: "clasico", estrenos: "no", protector: "15" },
+  //   estrenos: "si" | "no" (posters / pósters)   protector: "5" | "15" | "0" (screensaver minutes, 0 = off)
 
   // Personal overrides that stay out of git: create app/config.local.js, e.g.
   // Ajustes personales fuera de git: crea app/config.local.js, por ejemplo
@@ -37,6 +38,16 @@ window.CLARITY_CONFIG = {
     { id: "com.webos.app.browser",      nombre: { es: "Navegador", en: "Browser" }, icono: "web" },
     { id: "com.palm.app.settings",      nombre: { es: "Ajustes", en: "Settings" }, icono: "ajustes" }
   ],
+
+  // "New on your apps" posters (TVmaze): streaming service name → app id. Only services whose app
+  // is installed are shown. / Pósters de novedades (TVmaze): nombre del servicio → id de la app.
+  // Solo salen los servicios con la app instalada.
+  servicios: {
+    "Netflix": "netflix", "Prime Video": "amazon", "Disney+": "com.disney.disneyplus-prod",
+    "Apple TV": "com.apple.appletv", "Apple TV+": "com.apple.appletv",
+    "HBO Max": "com.hbo.hbomax", "Max": "com.hbo.hbomax", "Crunchyroll": "com.crunchyroll.webapp",
+    "ViX": "vix", "YouTube": "youtube.leanback.v4", "YouTube Premium": "youtube.leanback.v4"
+  },
 
   // "Glass" style: how each app's tile looks (background, text color, wordmark).
   // Estilo "Vidrio": cómo se ve el cuadro de cada app (fondo, color del texto, nombre).

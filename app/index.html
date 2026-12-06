@@ -16,16 +16,22 @@
         <div id="reloj"></div>
         <div id="fecha"></div>
       </div>
-      <div class="boton f" id="clima-elegir" hidden></div>
-      <div id="clima" hidden>
-        <div class="clima-fila"><span id="clima-icono"></span><span id="clima-temp"></span></div>
-        <div id="clima-texto"></div>
-        <div id="clima-rango"></div>
+      <div id="lado">
+        <div class="boton f" id="clima-elegir" hidden></div>
+        <div id="clima" hidden>
+          <div class="clima-fila"><span id="clima-icono"></span><span id="clima-temp"></span></div>
+          <div id="clima-texto"></div>
+          <div id="clima-rango"></div>
+        </div>
       </div>
     </header>
     <div id="horas" hidden>
       <div class="horas-cab"><span id="horas-titulo"></span><span id="lluvia"></span></div>
       <div id="horas-lista"></div>
+    </div>
+    <div id="estrenos" hidden>
+      <div class="estrenos-cab"><span id="estrenos-titulo"></span><span id="estrenos-fuente">TVmaze</span></div>
+      <div id="estrenos-lista"></div>
     </div>
     <h2 id="titulo-accesos"></h2>
     <div class="grid" id="accesos"></div>
@@ -63,6 +69,7 @@
 
 </div>
 <div id="aviso"></div>
+<div id="protector" hidden><div id="pt-caja"><div id="pt-reloj"></div><div id="pt-fecha"></div><div id="pt-clima"></div></div></div>
 
 <script src="config.js"></script>
 <script src="config.local.js"></script>

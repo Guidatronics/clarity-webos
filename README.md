@@ -22,14 +22,20 @@ with one button: big tiles for the apps you actually use, the time, and the weat
   one switch away in Preferences.
 - **Clock and weather.** The next hours at a glance and a heads-up when rain is coming in the next
   two hours, for any city you choose.
+- **New on your apps.** Posters of the latest episodes on the streaming services you have installed
+  (Netflix, Prime Video, Disney+, Apple TV…). Press OK on one to open its app. You can hide them in
+  Preferences.
+- **Screensaver clock.** After 5 minutes without touching the remote, a big clock with the weather
+  shows up, moves around the screen and dims at night. Choose 15 minutes or turn it off in Preferences.
 - **English and Spanish**, 12 or 24-hour clock, °C or °F.
-- **Light.** About 70 KB, no frameworks, no heavy effects. Made for modest TV processors.
-- **Private.** No tracking and no accounts. Settings stay on the TV. The only outside service is
-  [Open-Meteo](https://open-meteo.com) for the weather.
+- **Light.** About 90 KB, no frameworks, no heavy effects. Made for modest TV processors.
+- **Private.** No tracking and no accounts. Settings stay on the TV. The only outside services are
+  [Open-Meteo](https://open-meteo.com) for the weather and [TVmaze](https://www.tvmaze.com) for the
+  posters, both without keys.
 
-| Choose your apps | Preferences |
-| --- | --- |
-| ![Edit screen](docs/edit-en.jpg) | ![Preferences screen](docs/prefs-en.jpg) |
+| Choose your apps | Preferences | Screensaver |
+| --- | --- | --- |
+| ![Edit screen](docs/edit-en.jpg) | ![Preferences screen](docs/prefs-en.jpg) | ![Screensaver clock](docs/screensaver-en.jpg) |
 
 ## Install
 
@@ -72,12 +78,14 @@ Python 3 scripts with no dependencies. Their messages are in Spanish.
 | `scripts/visor.py` | TV screen and remote in your browser at `http://localhost:8766` |
 
 To try the interface on your computer, serve `app/` and open `index.html?demo=1`
-(`&lang=en` and `&screen=edit` or `&screen=prefs` also work).
+(`&lang=en`, `&screen=edit` or `&screen=prefs`, and `&protector=1` for the screensaver also work).
+Demo posters are made up.
 
 ## Customize
 
 `app/config.js` holds the starting tiles, the base catalog, the HDMI device patterns
-(name, color, icon) and optional starting preferences. Changes made on the TV (Edit, Preferences)
+(name, color, icon), which streaming services the posters show (`servicios`) and optional
+starting preferences. Changes made on the TV (Edit, Preferences)
 take priority.
 
 For your own TV, put personal settings in `app/config.local.js` (ignored by git), for example
@@ -99,12 +107,13 @@ argument.
 
 ## Credits
 
-- The glass shelf and the light-by-day look are inspired by
+- The glass shelf, the light-by-day look, the posters row and the screensaver clock are inspired by
   [Free My TV](https://github.com/simbasjungles/free-my-tv) (MIT).
 - The idea of using the TV's remote-control channel to list apps on new webOS versions comes from
   [Free My TV](https://github.com/danielthejoker18/FreeMyTvWebOS) (MIT). Clarity's code is
   written from scratch.
 - Weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
+- Show data and posters from [TVmaze.com](https://www.tvmaze.com/) (CC BY-SA 4.0).
 - LG, webOS, Netflix, YouTube and the other names are trademarks of their owners. This project
   is not affiliated with them.
 

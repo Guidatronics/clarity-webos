@@ -96,6 +96,8 @@
   PREF.unidad = PREF.unidad || BASE.unidad || "c";     // "c" | "f"
   PREF.idioma = PREF.idioma || BASE.idioma || "auto";  // "auto" | "es" | "en"
   PREF.estilo = PREF.estilo || BASE.estilo || "vidrio";  // "vidrio" | "clasico"
+  PREF.estrenos = PREF.estrenos || BASE.estrenos || "si";      // pósters de novedades: "si" | "no"
+  PREF.protector = PREF.protector || BASE.protector || "5";    // minutos sin usar el control; "0" = apagado
   var estiloURL = location.search.match(/[?&]estilo=(clasico|vidrio)/);
   if (estiloURL) PREF.estilo = estiloURL[1];
   var faseURL = DEMO && location.search.match(/[?&]fase=(dia|tarde|noche)/);   // capturas: fondo fijo
@@ -134,6 +136,8 @@
       estilo: "Estilo", vidrio: "Vidrio", clasico: "Clásico",
       proximas: "Próximas horas", ahora: "Ahora", lloviendo: "Lloviendo ahora",
       lluviaEn: "Lluvia en unos {0} min", lluviaPara: "Lloviendo · para en unos {0} min", sinLluvia: "Sin lluvia en las próximas 2 horas",
+      estrenos: "Novedades en tus apps", estreno: "Estreno", nuevaTemp: "Nueva temporada", temporadaEp: "T{0} E{1}",
+      protector: "Protector de pantalla", mostrar: "Mostrar", ocultar: "Ocultar", apagado: "Apagado", nMin: "{0} min",
       hora: "Formato de hora", h12: "12 horas", h24: "24 horas", temp: "Temperatura", idioma: "Idioma", auto: "Automático"
     },
     en: {
@@ -164,6 +168,8 @@
       estilo: "Style", vidrio: "Glass", clasico: "Classic",
       proximas: "Next hours", ahora: "Now", lloviendo: "Raining now",
       lluviaEn: "Rain in about {0} min", lluviaPara: "Raining · stops in about {0} min", sinLluvia: "No rain in the next 2 hours",
+      estrenos: "New on your apps", estreno: "New series", nuevaTemp: "New season", temporadaEp: "S{0} E{1}",
+      protector: "Screensaver", mostrar: "Show", ocultar: "Hide", apagado: "Off", nMin: "{0} min",
       hora: "Time format", h12: "12-hour", h24: "24-hour", temp: "Temperature", idioma: "Language", auto: "Automatic"
     }
   };
@@ -214,6 +220,8 @@
     var o = {}; for (var p in c) o[p] = c[p]; o.base = true; agregar(o);
   });
   leer(K_APPS, []).forEach(agregar);   // apps encontradas la última vez: ícono al instante
+  var instaladas = {};   // las que de verdad están en la TV (los pósters solo muestran esas)
+  leer(K_APPS, []).forEach(function (a) { instaladas[a.id] = true; });
 
   // ---------- Entradas HDMI: el nombre del aparato conectado ----------
   var K_HDMI = "clarity.hdmi.v1";
@@ -320,7 +328,10 @@
       agregar({ id: it.id, nombre: it.nombre, imgs: it.imgs });
     });
     escribir(K_APPS, guardar);
+    instaladas = {};
+    guardar.forEach(function (a) { instaladas[a.id] = true; });
     repintar();
+    pintarEstrenos();
     return guardar.length;
   }
 
@@ -635,10 +646,16 @@
     actual = e; e.classList.add("foco");
     if (vidrio()) brillo(e._color);
     var g = e.parentNode;   // mantener visible dentro de la lista del editor
-    if (g && g.id === "accesos" && vidrio()) {      // la barra de vidrio es una sola fila
+    if (g && ((g.id === "accesos" && vidrio()) || g.id === "estrenos-lista")) {   // filas de una sola línea
       var izq = e.offsetLeft - g.scrollLeft, margen = 40;
       if (izq + e.offsetWidth > g.clientWidth - margen) g.scrollLeft += izq + e.offsetWidth - g.clientWidth + margen;
       if (izq < margen) g.scrollLeft = Math.max(0, g.scrollLeft + izq - margen);
+    }
+    var pl = $("prefs-lista");
+    if (modo === "prefs" && pl && pl.contains(e)) {   // Preferencias: la lista se desplaza con el foco
+      var r = e.getBoundingClientRect(), c = pl.getBoundingClientRect();
+      if (r.bottom > c.bottom - 10) pl.scrollTop += r.bottom - c.bottom + 30;
+      if (r.top < c.top + 10) pl.scrollTop = Math.max(0, pl.scrollTop - (c.top - r.top) - 30);
     }
     if (g && g.id === "todas") {
       if (e.offsetTop + e.offsetHeight > g.scrollTop + g.clientHeight) g.scrollTop = e.offsetTop + e.offsetHeight - g.clientHeight + 20;
@@ -676,6 +693,8 @@
   }
 
   document.addEventListener("keydown", function (e) {
+    if (protegiendo) { quitarProtector(); e.preventDefault(); return; }   // la tecla solo despierta
+    uso();
     var k = e.keyCode, campo = document.activeElement && document.activeElement.tagName === "INPUT" ? document.activeElement : null;
     if (campo) {   // escribiendo la ciudad: el teclado de la TV manda las letras
       if (k === 13) { buscarCiudad(campo.value); e.preventDefault(); return; }
@@ -699,8 +718,20 @@
   });
   // Puntero del control Magic: pasar por encima enfoca, clic activa.
   function cercano(t) { while (t && t !== document && !(t.classList && t.classList.contains("f"))) t = t.parentNode; return t && t.classList ? t : null; }
-  document.addEventListener("mousemove", function (e) { var t = cercano(e.target); if (t && t !== actual) enfocar(t); });
-  document.addEventListener("click", function (e) { var t = cercano(e.target); if (t) { enfocar(t); ok(); } });
+  var px = -1, py = -1;
+  document.addEventListener("mousemove", function (e) {
+    var movio = Math.abs(e.clientX - px) + Math.abs(e.clientY - py) > 12;   // ignora movimientos falsos
+    px = e.clientX; py = e.clientY;
+    if (!movio) return;
+    if (protegiendo) { quitarProtector(); return; }
+    uso();
+    var t = cercano(e.target); if (t && t !== actual) enfocar(t);
+  });
+  document.addEventListener("click", function (e) {
+    if (protegiendo) { quitarProtector(); return; }
+    uso();
+    var t = cercano(e.target); if (t) { enfocar(t); ok(); }
+  });
 
   // ---------- Reloj, fecha y fondo ----------
   var solDatos = null;   // {salida, puesta} en ms, del clima
@@ -718,6 +749,7 @@
     else fase = h < 7 || h >= 20 ? "noche" : h >= 18 ? "tarde" : "dia";
     if (faseURL) fase = faseURL[1];
     if (document.body.className.indexOf(fase) < 0) document.body.className = document.body.className.replace(/\b(dia|tarde|noche)\b/, fase);
+    if (protegiendo) pintarProtector();
   }
 
   // ---------- Clima (Open-Meteo, sin clave) ----------
@@ -810,6 +842,153 @@
     $("horas").hidden = !vidrio();
   }
 
+  // ---------- Novedades en tus apps (TVmaze, sin clave) ----------
+  // Episodios de los últimos días en los servicios que tienes instalados, ordenados por
+  // popularidad. Se piden cada 6 horas y se guardan en la TV. OK abre la app del servicio.
+  var K_ESTRENOS = "clarity.estrenos.v1", DIAS_ESTRENOS = 5;
+  var estrenosDatos = null, pidiendoEstrenos = false;
+  var DEMO_ESTRENOS = [   // capturas: títulos inventados, sin carátulas reales
+    { titulo: "Marea alta", servicio: "Netflix", app: "netflix", t: 1, e: 1, c1: "#0e3b43", c2: "#3fb8a5" },
+    { titulo: "El último faro", servicio: "Prime Video", app: "amazon", t: 2, e: 4, c1: "#1d2b4f", c2: "#5b7bd5" },
+    { titulo: "Cometa", servicio: "Disney+", app: "com.disney.disneyplus-prod", t: 1, e: 6, c1: "#2a1748", c2: "#9b6be0" },
+    { titulo: "Norte", servicio: "Netflix", app: "netflix", t: 3, e: 2, c1: "#3a1d14", c2: "#e0743f" },
+    { titulo: "Los Valdés", servicio: "Netflix", app: "netflix", t: 1, e: 3, c1: "#20321a", c2: "#8cc152" },
+    { titulo: "Ciudad de papel", servicio: "Prime Video", app: "amazon", t: 1, e: 1, c1: "#3b2f12", c2: "#e6b93f" },
+    { titulo: "Órbita", servicio: "Disney+", app: "com.disney.disneyplus-prod", t: 2, e: 8, c1: "#102a3a", c2: "#45a6d8" },
+    { titulo: "La casa azul", servicio: "Netflix", app: "netflix", t: 4, e: 5, c1: "#14213d", c2: "#4f7cac" },
+    { titulo: "Sal y limón", servicio: "Prime Video", app: "amazon", t: 1, e: 2, c1: "#3d1530", c2: "#e0609c" }
+  ];
+  function fechaLocal(dias) {
+    var d = new Date(Date.now() - dias * 864e5), m = d.getMonth() + 1, dd = d.getDate();
+    return d.getFullYear() + "-" + (m < 10 ? "0" : "") + m + "-" + (dd < 10 ? "0" : "") + dd;
+  }
+  function estrenos() {
+    if (DEMO) { estrenosDatos = DEMO_ESTRENOS; pintarEstrenos(); return; }
+    var cache = leer(K_ESTRENOS, null);
+    if (cache && cache.lista && !estrenosDatos) { estrenosDatos = cache.lista; pintarEstrenos(); }
+    if (!vidrio() || PREF.estrenos === "no" || !window.fetch || pidiendoEstrenos) return;
+    if (cache && Date.now() - cache.t < 6 * 3600e3) return;
+    pidiendoEstrenos = true;
+    var shows = {}, faltan = DIAS_ESTRENOS, bien = 0;
+    function guardarDia(lista) {
+      bien++;
+      lista.forEach(function (ep) {
+        var s = ep._embedded && ep._embedded.show, canal = s && s.webChannel && s.webChannel.name;
+        var app = canal && CFG.servicios && CFG.servicios[canal];
+        if (!app || !s.image) return;
+        var ya = shows[s.id];
+        if (ya && ya.fecha >= (ep.airdate || "")) return;   // se queda el episodio más nuevo
+        shows[s.id] = { titulo: s.name, img: (s.image.medium || s.image.original || "").replace(/^http:/, "https:"),
+                        servicio: canal, app: app, peso: s.weight || 0, fecha: ep.airdate || "", t: ep.season, e: ep.number };
+      });
+    }
+    function terminado() {
+      if (--faltan) return;
+      pidiendoEstrenos = false;
+      if (!bien) return;   // sin internet: se queda lo que estaba guardado
+      var lista = Object.keys(shows).map(function (k) { return shows[k]; });
+      lista.sort(function (a, b) { return b.peso - a.peso || (b.fecha > a.fecha ? 1 : b.fecha < a.fecha ? -1 : 0); });
+      lista = lista.slice(0, 40);
+      escribir(K_ESTRENOS, { t: Date.now(), lista: lista });
+      estrenosDatos = lista; pintarEstrenos();
+    }
+    for (var i = 0; i < DIAS_ESTRENOS; i++) {
+      fetch("https://api.tvmaze.com/schedule/web?date=" + fechaLocal(i))
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(guardarDia)
+        .catch(function () {})
+        .then(terminado);
+    }
+  }
+  function instalada(id) { return DEMO ? !!catalogo[id] : !!instaladas[id]; }
+  function infoEstreno(x) {
+    if (x.t === 1 && x.e === 1) return x.servicio + " · " + t("estreno");
+    if (x.e === 1 && x.t > 1 && x.t < 100) return x.servicio + " · " + t("nuevaTemp");
+    if (x.t && x.e && x.t < 100) return x.servicio + " · " + t("temporadaEp", x.t, x.e);
+    return x.servicio;
+  }
+  function pintarEstrenos() {
+    var caja = $("estrenos"), cont = $("estrenos-lista");
+    if (!caja) return;
+    var lista = [], cuenta = {};
+    if (estrenosDatos && vidrio() && PREF.estrenos !== "no") estrenosDatos.forEach(function (x) {
+      if (lista.length >= 14 || !instalada(x.app)) return;
+      cuenta[x.app] = (cuenta[x.app] || 0) + 1;
+      if (cuenta[x.app] <= 5) lista.push(x);   // que no sea todo de un solo servicio
+    });
+    var antes = actual && actual.parentNode === cont ? actual.dataset.clave : null, foco = null;
+    cont.innerHTML = "";
+    lista.forEach(function (x) {
+      var d = document.createElement("div"); d.className = "poster f"; d.dataset.clave = x.titulo;
+      var mc = CFG.marcas && CFG.marcas[x.app], it = catalogo[x.app];
+      d._color = mc ? mc.fondo : it && it.color;
+      var arte = document.createElement("div"); arte.className = "p-arte";
+      if (x.img) {
+        var im = new Image(); im.alt = "";
+        im.onerror = function () { if (im.parentNode) arte.removeChild(im); };
+        im.src = x.img; arte.appendChild(im);
+      } else {
+        arte.style.background = "linear-gradient(160deg, " + x.c1 + ", " + x.c2 + ")";
+        var g = document.createElement("span"); g.className = "p-grande"; g.textContent = x.titulo; arte.appendChild(g);
+      }
+      var ti = document.createElement("span"); ti.className = "p-titulo"; ti.textContent = x.titulo;
+      var inf = document.createElement("span"); inf.className = "p-info"; inf.textContent = infoEstreno(x);
+      d.appendChild(arte); if (x.img) d.appendChild(ti); d.appendChild(inf);   // sin imagen el título va en el arte
+      d._ok = function () { abrir(it || { id: x.app, nombre: x.servicio }); };
+      cont.appendChild(d);
+      if (x.titulo === antes) foco = d;
+    });
+    $("estrenos-titulo").textContent = t("estrenos");
+    caja.hidden = !lista.length;
+    acomodarHoras(lista.length > 0);
+    if (antes) enfocar(foco || cont.querySelector(".f") || $("accesos").querySelector(".f"));
+  }
+  // Con pósters, las próximas horas se hacen chicas y suben junto al clima.
+  function acomodarHoras(compacto) {
+    var h = $("horas"), lado = $("lado"), principal = $("principal");
+    if (compacto) { if (h.parentNode !== lado) lado.appendChild(h); }
+    else if (h.parentNode !== principal) principal.insertBefore(h, $("estrenos"));
+    quitarClase("con-estrenos");
+    if (compacto) document.body.className += " con-estrenos";
+  }
+
+  // ---------- Protector de pantalla: reloj grande que cambia de lugar ----------
+  var ultimoUso = Date.now(), protegiendo = false, ultimoSalto = 0;
+  function uso() { ultimoUso = Date.now(); }
+  function revisarProtector() {
+    var min = +PREF.protector;
+    if (!min || protegiendo || modo !== "normal" || document.hidden) return;
+    if (Date.now() - ultimoUso >= min * 60e3) mostrarProtector();
+  }
+  function mostrarProtector() {
+    protegiendo = true; ultimoSalto = 0;
+    $("protector").hidden = false;
+    pintarProtector();
+  }
+  function quitarProtector() {
+    uso();
+    if (!protegiendo) return;
+    protegiendo = false;
+    $("protector").hidden = true;
+  }
+  function pintarProtector() {
+    $("pt-reloj").innerHTML = $("reloj").innerHTML;
+    $("pt-fecha").textContent = $("fecha").textContent;
+    $("pt-clima").innerHTML = $("clima").hidden ? "" : $("clima-icono").innerHTML + "<span></span>";
+    if ($("pt-clima").lastChild) $("pt-clima").lastChild.textContent = $("clima-temp").textContent + "  " + $("clima-texto").textContent;
+    if (Date.now() - ultimoSalto < 60e3) return;   // cada minuto cambia de lugar (cuida la pantalla)
+    ultimoSalto = Date.now();
+    var caja = $("pt-caja"), p = $("protector");
+    caja.className = "salto";
+    setTimeout(function () {
+      var x = Math.random() * Math.max(0, p.clientWidth - caja.offsetWidth);
+      var y = Math.random() * Math.max(0, p.clientHeight - caja.offsetHeight);
+      caja.style.transform = "translate(" + Math.round(x) + "px, " + Math.round(y) + "px)";
+      caja.className = "";
+    }, 800);
+  }
+  setInterval(revisarProtector, 10e3);
+
   // Fondo teñido con el color del cuadro enfocado: dos capas que se cruzan (solo opacidad)
   var capaBrillo = 0, colorBrillo = null;
   function brillo(color) {
@@ -828,6 +1007,8 @@
     if (vidrio()) document.body.className += " vidrio";
     else { brillo(null); }
     $("horas").hidden = !vidrio() || !$("horas-lista").children.length;
+    pintarEstrenos();
+    if (vidrio()) estrenos();
   }
 
   // ---------- Preferencias ----------
@@ -851,7 +1032,8 @@
     PREF[clave] = valor; guardarPref();
     if (clave === "idioma") { aplicarTextos(); }
     if (clave === "estilo") { aplicarEstilo(); }
-    reloj(); clima();
+    if (clave === "estrenos") { estrenos(); }
+    pintarEstrenos(); reloj(); clima();
     pintarPrefs(clave + ":" + valor);
   }
   function pintarPrefs(enfocarClave) {
@@ -899,9 +1081,19 @@
       opcion(t("vidrio"), PREF.estilo === "vidrio", function () { cambiar("estilo", "vidrio"); }),
       opcion(t("clasico"), PREF.estilo === "clasico", function () { cambiar("estilo", "clasico"); })
     ]));
+    cont.appendChild(fila(t("estrenos"), [
+      opcion(t("mostrar"), PREF.estrenos !== "no", function () { cambiar("estrenos", "si"); }),
+      opcion(t("ocultar"), PREF.estrenos === "no", function () { cambiar("estrenos", "no"); })
+    ]));
+    cont.appendChild(fila(t("protector"), [
+      opcion(t("nMin", 5), PREF.protector === "5", function () { cambiar("protector", "5"); }),
+      opcion(t("nMin", 15), PREF.protector === "15", function () { cambiar("protector", "15"); }),
+      opcion(t("apagado"), PREF.protector === "0", function () { cambiar("protector", "0"); })
+    ]));
     // claves para volver a enfocar lo mismo tras repintar
     var ops = cont.querySelectorAll(".pref:not(:first-child) .opcion");
-    var nombres = ["hora:12", "hora:24", "unidad:c", "unidad:f", "idioma:auto", "idioma:es", "idioma:en", "estilo:vidrio", "estilo:clasico"];
+    var nombres = ["hora:12", "hora:24", "unidad:c", "unidad:f", "idioma:auto", "idioma:es", "idioma:en", "estilo:vidrio", "estilo:clasico",
+                   "estrenos:si", "estrenos:no", "protector:5", "protector:15", "protector:0"];
     Array.prototype.forEach.call(ops, function (o, i) { o.dataset.clave = nombres[i]; });
     if (enfocarClave) foco = cont.querySelector('[data-clave="' + enfocarClave + '"]');
     enfocar(foco || entrada);
@@ -943,9 +1135,12 @@
   document.addEventListener("webOSRelaunch", function () {
     revisarDiag(); if ($("diag")) descubrir(true); else revisarEntradas();
     if (modo !== "normal") { modo = "normal"; moviendo = null; quitarClase("editando"); quitarClase("ordenando"); quitarClase("prefs"); }
+    quitarProtector();
     pintarPrincipal(); reloj();
   });
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) { reloj(); clima(); revisarEntradas(); } });
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) { quitarProtector(); reloj(); clima(); estrenos(); revisarEntradas(); }
+  });
 
   aplicarTextos();
   aplicarEstilo();
@@ -953,9 +1148,11 @@
   diag("arranque " + location.href.slice(0, 60) + " enTV=" + enTV);
   reloj(); setInterval(reloj, 15000);
   clima(); setInterval(clima, 20 * 60e3);
+  setInterval(estrenos, 60 * 60e3);   // aplicarEstilo() ya los pidió al arrancar
   pintarPrincipal();
   if (!PREF.clima && !DEMO) avisar(t("eligeCiudad"), 5000);
   var pantallaURL = location.search.match(/[?&]screen=(edit|prefs)/);   // capturas del modo demo
+  if (DEMO && /[?&]protector=1/.test(location.search)) setTimeout(mostrarProtector, 600);
   if (DEMO && pantallaURL) setTimeout(function () { if (pantallaURL[1] === "edit") entrarEditor(); else entrarPrefs(); }, 300);
   descubrir(false);
 })();

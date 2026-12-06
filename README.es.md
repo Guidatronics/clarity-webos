@@ -24,14 +24,20 @@ hora y el clima.
   El aspecto clásico se elige en Preferencias.
 - **Hora y clima.** Las próximas horas de un vistazo y un aviso si va a llover en las próximas
   dos horas, en la ciudad que elijas.
+- **Novedades en tus apps.** Pósters de los episodios más recientes en los servicios que tienes
+  instalados (Netflix, Prime Video, Disney+, Apple TV…). Con OK se abre su app. Se pueden ocultar en
+  Preferencias.
+- **Reloj protector de pantalla.** Tras 5 minutos sin tocar el control aparece un reloj grande con
+  el clima, que cambia de lugar y se atenúa de noche. En Preferencias eliges 15 minutos o apagarlo.
 - **Español e inglés**, reloj de 12 o 24 horas, °C o °F.
-- **Ligera.** Unos 70 KB, sin librerías ni efectos pesados. Hecha para procesadores modestos.
-- **Privada.** Sin rastreo ni cuentas. Las preferencias se quedan en la TV. El único servicio
-  externo es [Open-Meteo](https://open-meteo.com) para el clima.
+- **Ligera.** Unos 90 KB, sin librerías ni efectos pesados. Hecha para procesadores modestos.
+- **Privada.** Sin rastreo ni cuentas. Las preferencias se quedan en la TV. Los únicos servicios
+  externos son [Open-Meteo](https://open-meteo.com) para el clima y [TVmaze](https://www.tvmaze.com)
+  para los pósters, los dos sin claves.
 
-| Elegir accesos | Preferencias |
-| --- | --- |
-| ![Pantalla de edición](docs/edit-es.jpg) | ![Pantalla de preferencias](docs/prefs-es.jpg) |
+| Elegir accesos | Preferencias | Protector de pantalla |
+| --- | --- | --- |
+| ![Pantalla de edición](docs/edit-es.jpg) | ![Pantalla de preferencias](docs/prefs-es.jpg) | ![Reloj protector](docs/screensaver-es.jpg) |
 
 ## Instalación
 
@@ -75,12 +81,14 @@ Scripts de Python 3 sin dependencias.
 | `scripts/visor.py` | La pantalla de la TV y un control remoto en el navegador, en `http://localhost:8766` |
 
 Para probar la interfaz en tu computadora, sirve `app/` y abre `index.html?demo=1`
-(también sirven `&lang=es` y `&screen=edit` o `&screen=prefs`).
+(también sirven `&lang=es`, `&screen=edit` o `&screen=prefs`, y `&protector=1` para el protector).
+Los pósters de la demo son inventados.
 
 ## Personalizar
 
 `app/config.js` tiene los accesos iniciales, el catálogo base, los patrones de aparatos HDMI
-(nombre, color e ícono) y preferencias iniciales opcionales. Lo que se elige en la TV (Editar,
+(nombre, color e ícono), qué servicios de streaming muestran los pósters (`servicios`) y
+preferencias iniciales opcionales. Lo que se elige en la TV (Editar,
 Preferencias) tiene prioridad.
 
 Para tu propia TV, pon tus ajustes personales en `app/config.local.js` (git lo ignora), por
@@ -103,12 +111,13 @@ como último argumento.
 
 ## Créditos
 
-- La barra de vidrio y el tema claro de día se inspiran en
+- La barra de vidrio, el tema claro de día, la fila de pósters y el reloj protector se inspiran en
   [Free My TV](https://github.com/simbasjungles/free-my-tv) (MIT).
 - La idea de usar el canal de control remoto de la TV para listar apps en webOS nuevos viene de
   [Free My TV](https://github.com/danielthejoker18/FreeMyTvWebOS) (MIT). El código de Clarity está
   escrito desde cero.
 - Datos del clima de [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0).
+- Datos de series y pósters de [TVmaze.com](https://www.tvmaze.com/) (CC BY-SA 4.0).
 - LG, webOS, Netflix, YouTube y los demás nombres son marcas de sus dueños. Este proyecto no está
   afiliado a ellos.
 
